@@ -18,11 +18,20 @@
   function statRowsHtml(item, cls) {
     const entries = A.sortedStatEntries(item.stats);
     if (!entries.length) return '<div class="muted small empty-inline-note">No stats yet. Add affixes below or import a tooltip.</div>';
+    const temperedKey = item.tempered && item.tempered.key;
+    const masterworked = !!item.masterworked;
     return entries.map(([key, value]) => {
       const suffix = E.statMeta(key, cls).suffix;
+      const isTempered = temperedKey === key;
+      const isOrange = item.orange === key;
       return '<div class="stat-edit-row"><span class="stat-edit-label">' + esc(A.itemStatLabel(key, cls)) + '</span>' +
         '<div class="stat-edit-input"><input type="number" step="' + A.itemStatStep(key, cls) + '" inputmode="decimal" data-stat="' + escAttr(key) + '" value="' + escAttr(A.fmtNumInput(value)) + '" aria-label="' + escAttr(A.itemStatLabel(key, cls)) + '"><span class="suffix">' + esc(suffix || 'flat') + '</span></div>' +
-        '<button class="icon-btn danger" type="button" data-remove-stat="' + escAttr(key) + '" title="Remove stat" aria-label="Remove ' + escAttr(A.itemStatLabel(key, cls)) + '">×</button></div>';
+        '<button class="icon-btn danger" type="button" data-remove-stat="' + escAttr(key) + '" title="Remove stat" aria-label="Remove ' + escAttr(A.itemStatLabel(key, cls)) + '">×</button>' +
+        '<div class="stat-flags">' +
+          '<label class="stat-flag' + (isTempered ? ' on' : '') + '" title="Mark this affix as the tempered bonus. Tempers are left out of upgrade comparisons because a fresh candidate has not been tempered yet."><input type="checkbox" data-stat-tempered="' + escAttr(key) + '"' + (isTempered ? ' checked' : '') + '> Tempered</label>' +
+          (isTempered ? '<span class="stat-flag-value"><input type="number" step="1" inputmode="decimal" data-tempered-value="' + escAttr(key) + '" value="' + escAttr(A.fmtNumInput(item.tempered.value)) + '" aria-label="Tempered roll value"><span class="suffix">roll</span></span>' : '') +
+          '<label class="stat-flag' + (isOrange ? ' on' : '') + (masterworked ? '' : ' disabled') + '" title="' + (masterworked ? 'Mark this affix as the one that got the orange +25% masterwork bonus.' : 'Enable Masterworked first to mark the orange bonus affix.') + '"><input type="checkbox" data-stat-orange="' + escAttr(key) + '"' + (isOrange ? ' checked' : '') + (masterworked ? '' : ' disabled') + '> Orange +25%</label>' +
+        '</div></div>';
     }).join('');
   }
 
@@ -49,7 +58,7 @@
         '<label class="field"><span>Slot</span><select data-field="slot">' + DATA.slots.map(s => '<option value="' + s.id + '"' + (s.id === slotId ? ' selected' : '') + '>' + s.name + '</option>').join('') + '</select></label>' +
         '<label class="field"><span>Item Power</span><input type="number" step="1" data-field="itemPower" value="' + escAttr(A.fmtNumInput(item.itemPower)) + '"></label>' +
         '<label class="field"><span>Base item armor</span><input type="number" step="1" data-field="armor" value="' + escAttr(A.fmtNumInput(item.armor)) + '"></label>' +
-        '<label class="field"><span>Masterwork</span><input type="number" step="1" min="0" max="20" data-field="masterwork" value="' + escAttr(A.fmtNumInput(item.masterwork)) + '"></label>' +
+        '<label class="field checkbox-field span2"><input type="checkbox" data-field="masterworked"' + (item.masterworked ? ' checked' : '') + '><span>Masterworked <em>(these values already include masterwork; mark the orange +25% affix below)</em></span></label>' +
         '<label class="field"><span>Sockets</span><input type="number" step="1" min="0" max="6" data-field="sockets" value="' + escAttr(A.fmtNumInput(item.sockets)) + '"></label>' +
         (slotId === 'mainhand' ? '<label class="field checkbox-field"><input type="checkbox" data-field="twoHanded"' + (item.twoHanded ? ' checked' : '') + '><span>Two-handed weapon <em>(moves Off-Hand to bag when equipped)</em></span></label>' : '') +
       '</div>' +
@@ -91,7 +100,7 @@
     }).join('');
     const item = S.gear[sel];
     A.$('#view').innerHTML =
-      '<div class="page-head"><div><div class="eyebrow">Armory</div><h1>Gear</h1><p class="page-sub">Click a slot to edit its rolls. Base item armor and weapon DPS are included in every calculation.</p></div>' +
+      '<div class="page-head"><div><div class="eyebrow">Armory</div><h1>Gear</h1><p class="page-sub">Click a slot to edit its rolls. Mark which affix is tempered and whether the values include masterwork (plus the orange +25% affix) so upgrade comparisons stay fair.</p></div>' +
         '<div class="page-actions"><span class="slot-count">' + Object.keys(S.gear).length + ' / ' + DATA.slots.length + ' slots filled</span><button class="btn" type="button" data-goto="import">Import screenshot</button><button class="btn btn-primary" type="button" data-goto="lab">Compare candidates</button></div></div>' +
       '<div class="gear-layout"><aside class="card slot-list"><div class="section-head tight"><h2>Equipment</h2><span class="muted small">' + esc(cls.name) + ' · Level ' + S.level + '</span></div><div class="slot-grid">' + cards + '</div></aside>' +
       '<section class="card item-editor-card" id="itemEditorCard">' + (item ? renderItemEditor(item, sel) : renderEmptySlot(sel)) + '</section></div>';
@@ -149,6 +158,10 @@
         } else if (f === 'twoHanded') {
           item.twoHanded = el.checked;
           if (item.twoHanded && slotId === 'mainhand' && A.state.gear.offhand) { A.addToBag(A.state.gear.offhand, 'offhand', 'replaced'); delete A.state.gear.offhand; A.toast('Off-Hand moved to the Upgrade Lab bag.', 'info'); }
+        } else if (f === 'masterworked') {
+          item.masterworked = el.checked;
+          item.masterwork = el.checked ? 12 : 0;
+          if (!el.checked) item.orange = null;
         } else if (['itemPower', 'armor', 'masterwork', 'sockets'].includes(f)) item[f] = Math.max(0, E.num(el.value));
         A.commit();
         return;
@@ -158,6 +171,29 @@
         let v = parseFloat(el.value);
         if (!isFinite(v)) v = 0;
         item.stats[key] = v;
+        A.commit();
+        return;
+      }
+      if (el.matches('[data-stat-tempered]')) {
+        const key = el.dataset.statTempered;
+        if (el.checked) {
+          const value = item.tempered && item.tempered.key === key ? item.tempered.value : E.num(item.stats[key]);
+          item.tempered = { key, value };
+        } else if (item.tempered && item.tempered.key === key) {
+          item.tempered = null;
+        }
+        A.commit();
+        return;
+      }
+      if (el.matches('[data-tempered-value]')) {
+        if (!item.tempered || item.tempered.key !== el.dataset.temperedValue) return;
+        item.tempered.value = Math.max(0, E.num(el.value));
+        A.commit();
+        return;
+      }
+      if (el.matches('[data-stat-orange]')) {
+        const key = el.dataset.statOrange;
+        item.orange = el.checked ? key : (item.orange === key ? null : item.orange);
         A.commit();
         return;
       }

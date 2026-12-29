@@ -15,7 +15,7 @@ Paste a gear tooltip or character-sheet screenshot, review what OCR found, compa
 | Tab | Purpose |
 | --- | --- |
 | **Overview** | Relative DPS and average EHP headline cards, offense/defense factor breakdowns, per-slot contributions, and the best damage / survivability upgrades waiting in the bag. |
-| **Gear** | All 11 slots (Helm, Chest, Gloves, Pants, Boots, Amulet, Ring 1, Ring 2, Main Hand, Off-Hand, Ranged). Create or edit an item, add/remove affixes, track `[x]` multipliers, aspects, sockets, masterwork and notes. Replaced or unequipped items go to the Upgrade Lab bag instead of disappearing. |
+| **Gear** | All 11 slots (Helm, Chest, Gloves, Pants, Boots, Amulet, Ring 1, Ring 2, Main Hand, Off-Hand, Ranged). Create or edit an item, add/remove affixes, mark the tempered affix and the masterworked/orange bonus, track `[x]` multipliers, aspects, sockets and notes. Replaced or unequipped items go to the Upgrade Lab bag instead of disappearing. |
 | **Build & Stats** | Build name/class/notes, damage type, character-sheet totals (type a total and the non-gear baseline is re-solved), custom buffs and multipliers with uptime, and the Talisman planner (seal, set charms, Horadric jewelry, Seal of the Diamond Mind, per-effect uptime overrides). Includes JSON export/import, demo reload and "start blank". |
 | **Import Studio** | Paste, drop or choose a screenshot; crop/zoom; preprocess and OCR locally; edit the raw text; parse a gear tooltip or a stats sheet; review and correct every detected stat and multiplier; then equip the item or send it to the bag. Sheet imports are applied as checked totals. |
 | **Upgrade Lab** | Ranks every bag candidate by DPS gain and by EHP gain, shows the best damage and best survivability piece, and gives a live side-by-side comparison against the equipped item (stat diff, multipliers, verdict, conflict checks). Candidate editor and one-click equip included. |
@@ -106,13 +106,18 @@ When the list is empty, totals are internally consistent: `sheet = baseline + ge
 
 ### Fair comparisons: masterwork and tempers
 
-Imported tooltips show **current** values, so an equipped item's affixes include its masterwork. A fresh candidate does not. The Upgrade Lab therefore has a **Masterwork comparison** control:
+Imported tooltips show **current** values, so an equipped item's affixes include its masterwork. A fresh candidate does not. Every item now records two things explicitly:
 
-- **Match the equipped item (default)** — the candidate's stats are scaled to the equipped item's masterwork rank (estimated at +5% per rank), answering "is this an upgrade at equal investment?"
-- **Base items** — masterwork is removed from both sides, answering "which item is better before investment?"
-- **As entered** — raw tooltip values.
+- **Tempered** - a checkbox on each affix row marks which affix is the tempered bonus (one per item). The value still counts in your build totals, but it is **excluded from upgrade comparisons**, because a candidate you are considering has not been tempered yet. A small "roll" field lets you say which part of a merged stat is the temper (for example 1,550 of 3,230 Life).
+- **Masterworked** - an item-level checkbox says the values already include masterwork (12/12 = +60% to every affix), and each affix row has an **Orange +25%** checkbox for the affix that got the orange masterwork bonus.
 
-**Tempers are always excluded** from parsed items (the 5th affix), on both sides of a comparison, so an untempered candidate is never punished for the equipped item's temper. Both approximations are labeled in the comparison pane.
+The Upgrade Lab's **Masterwork comparison** control uses those flags:
+
+- **Match the equipped item (default)** - the candidate is brought up to the equipped item's masterwork investment, answering "is this an upgrade at equal investment?"
+- **Base items** - masterwork is removed from both sides, answering "which item is better before investment?"
+- **As entered** - raw tooltip values.
+
+The parser defaults the 5th affix to "tempered" and leaves masterwork unchecked; correct either with one click in the Gear tab (or in the import preview before equipping). Comparisons are labeled with exactly what was applied.
 
 ## OCR and privacy
 
@@ -124,7 +129,7 @@ Imported tooltips show **current** values, so an equipped item's affixes include
 - Sparse text is usually the best pass for real tooltips: it keeps the item icon out of the title line and stops bullets/gem icons from gluing onto affix values.
 - The parser is tuned for real D4 tooltips, not just clean text: decorative small-caps titles (`TUSKHELM ©®F` / `|@RITZ THE` / `MIGHTY` → "Tuskhelm of Joritz the Mighty"), affixes without a leading `+` (`13.1% Cooldown Reduction`), rolls wrapped across lines (`[5.0 -` / `8.0]%`) and lore/flavour text (moved to item notes instead of the power text).
 - **Socketed gems are never counted.** Gems sit at the bottom of the tooltip, after the aspect / unique power. They are listed under "Tracked only" as `Socketed gem: …` and only set the item's socket count.
-- **The 5th affix is the tempered affix and is never counted.** Tempers can be re-rolled, and a candidate you are considering has not been tempered yet, so counting the equipped item's temper would make every upgrade look worse. The 5th affix is listed as `Tempered affix: …` for reference and left out of the item's stats (and therefore out of every comparison). Items with four or fewer affixes are unaffected.
+- **The 5th affix defaults to the tempered bonus.** Tempers can be re-rolled, and a candidate you are considering has not been tempered yet, so the marked temper is excluded from every upgrade comparison while still counting in your build totals. If the 5th affix is not the temper, uncheck it and check the right one in the Gear tab.
 - OCR is still a first draft. The raw text box is always editable and every parsed stat/value/multiplier can be corrected before anything touches the build; expect to fix a name or a value on some screenshots.
 
 ---
@@ -208,7 +213,7 @@ Season 16 launched December 1, 2026; details can change with hotfixes. Treat the
 - **Not a skill simulator.** Attack speed, cooldowns, resources, Overpower, crowd-control, positional/conditional uptime and enemy defenses are outside the DPS formula.
 - **Talisman numeric effects are approximations.** See above; patch 3.3.x hotfixes may also adjust wording or values.
 - **OCR needs review.** The three-pass reader handles most in-game tooltips, but unusual fonts, transparent backgrounds, overlapping icons or non-English text still produce errors. Crop tightly, switch OCR reads, and correct the text. The decorative item title can lose a letter (`Joritz` → `Oritz`) depending on the pass.
-- **Temper detection is positional.** The 5th affix line is assumed to be the tempered affix, as tooltips list base affixes first. If an item really has five base affixes, or a tooltip line was dropped by OCR, the wrong line can be treated as the temper — move the value into the stat list manually in that case. Gems and tempers are kept as reference text so nothing is lost.
+- **Temper detection is positional by default.** The 5th affix line is assumed to be the tempered affix, as tooltips list base affixes first. The per-affix **Tempered** checkbox exists precisely to fix a wrong guess; a tempered `[x]` multiplier is not modeled as a temper yet (only stat affixes are).
 - **Class-specific mechanics are generic.** All eight classes use the same damage skeleton with their primary stat; class passives, paragon boards and skill trees are represented only through sheet totals and custom multipliers.
 - **Baseline changes are not versioned per item.** Importing a new sheet rewrites the stored baseline for the checked stats; that is intentional (the sheet describes your current character) but worth knowing before comparing old exports.
 - **Storage is per browser/device.** Clear site data and you lose the build unless you exported JSON.

@@ -481,42 +481,67 @@
     return next;
   }
 
-  // Masterwork is an investment, not a property of the drop. Imported tooltips show the
-  // masterworked values, so comparing a fresh candidate against an upgraded equipped item is
-  // unfair. These helpers let the lab compare at equal investment (default), at base, or as entered.
-  function masterworkFactor(rank) { return 1 + 0.05 * Math.max(0, num(rank)); }
-  function scaleItemStats(item, factor) {
-    const it = normalizeItem(item);
-    if (Math.abs(factor - 1) < 1e-9) return it;
-    const out = { ...it, stats: {} };
-    for (const [k, v] of Object.entries(it.stats || {})) out.stats[k] = round(num(v) * factor, 2);
-    out.armor = round(num(it.armor) * factor, 1);
-    return out;
+  // Masterwork and tempers are investments/rolls, not properties of the drop. A fresh candidate
+  // has neither, so comparing it against an upgraded equipped item is unfair. Items can now say
+  // which affix is the temper (excluded from every comparison) and whether the values include
+  // masterwork (12/12 = +60%, plus +25% on the marked orange affix).
+  const MW_BASE = 0.60;
+  const MW_ORANGE = 0.25;
+  function itemMasterworkFactor(item, key) {
+    if (!item) return 1;
+    if (item.masterworked) return 1 + MW_BASE + (item.orange && item.orange === key ? MW_ORANGE : 0);
+    const rank = num(item.masterwork);
+    return rank > 0 ? 1 + 0.05 * rank : 1; // legacy rank-only items
   }
-  function stripMasterwork(state) {
+  function comparisonItem(item, opts) {
+    const it = normalizeItem(item);
+    const stripMw = !(opts && opts.keepMasterwork);
+    const stats = {};
+    for (const [k, v] of Object.entries(it.stats || {})) {
+      let val = num(v);
+      if (it.tempered && it.tempered.key === k) val = Math.max(0, val - num(it.tempered.value));
+      const f = stripMw ? itemMasterworkFactor(it, k) : 1;
+      stats[k] = f > 1 ? round(val / f, 2) : val;
+    }
+    return { ...it, stats };
+  }
+  function comparisonState(state, opts) {
     const next = clone(state);
     for (const slot of DATA.slots) {
       const it = next.gear && next.gear[slot.id];
-      if (it && num(it.masterwork) > 0) next.gear[slot.id] = scaleItemStats(it, 1 / masterworkFactor(it.masterwork));
+      if (it) next.gear[slot.id] = comparisonItem(it, opts);
     }
     return next;
+  }
+  // Scale a base item up to the masterwork investment of a target item.
+  function scaleToInvestment(item, target) {
+    const out = normalizeItem(item);
+    const stats = {};
+    for (const [k, v] of Object.entries(out.stats || {})) {
+      const f = itemMasterworkFactor(target, k);
+      stats[k] = f > 1 ? round(num(v) * f, 2) : num(v);
+    }
+    return { ...out, stats };
   }
 
   function compareCandidate(state, candidate, slotId) {
     const slot = slotId || candidate.compareSlot || candidate.slot || 'mainhand';
     const conflict = equipConflict(state, candidate, slot);
     const basis = (state.model && state.model.mwBasis) || 'equal';
-    let currentState = state;
-    let nextState = stateWithCandidate(state, candidate, slot);
-    let mwFactor = 1;
-    if (basis === 'base') {
-      currentState = stripMasterwork(state);
-      nextState = stripMasterwork(nextState);
-    } else if (basis === 'equal') {
-      const eqRank = num((state.gear || {})[slot] && state.gear[slot].masterwork);
-      const cand = nextState.gear[slot];
-      mwFactor = masterworkFactor(eqRank) / masterworkFactor(cand && cand.masterwork);
-      if (Math.abs(mwFactor - 1) > 1e-9) nextState.gear[slot] = scaleItemStats(cand, mwFactor);
+    const withCand = stateWithCandidate(state, candidate, slot);
+    let currentState, nextState;
+    if (basis === 'equal') {
+      // The equipped item stays at its real investment; the candidate is brought up to it.
+      currentState = comparisonState(state, { keepMasterwork: true });
+      nextState = comparisonState(withCand, { keepMasterwork: false });
+      const eq = (state.gear || {})[slot];
+      if (eq) nextState.gear[slot] = scaleToInvestment(nextState.gear[slot], eq);
+    } else if (basis === 'base') {
+      currentState = comparisonState(state, { keepMasterwork: false });
+      nextState = comparisonState(withCand, { keepMasterwork: false });
+    } else {
+      currentState = comparisonState(state, { keepMasterwork: true });
+      nextState = comparisonState(withCand, { keepMasterwork: true });
     }
     const current = computeDerived(currentState);
     const next = computeDerived(nextState);
@@ -536,8 +561,10 @@
     else if (dpsPct < -0.5 && ehpPct < -0.5) { verdict = 'Downgrade'; tone = 'bad'; }
     else if (dpsPct < -0.5 || ehpPct < -0.5) { verdict = dpsPct < -0.5 ? 'Damage loss' : 'Defense loss'; tone = 'warn'; }
 
+    const eqItem = (state.gear || {})[slot] || null;
+    const mwFactor = basis === 'equal' ? itemMasterworkFactor(eqItem, '') : 1;
     return {
-      slot, slotName: (getSlot(slot) || { name: slot }).name, equipped: (state.gear || {})[slot] || null,
+      slot, slotName: (getSlot(slot) || { name: slot }).name, equipped: eqItem,
       candidate: normalizeItem(candidate), conflict, invalid: !!conflict, verdict, tone,
       dps: next.dps, dpsDelta, dpsPct, ehp: next.ehp, ehpDelta, ehpPct, lifePct, armorPct,
       mwBasis: basis, mwFactor,

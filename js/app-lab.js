@@ -76,9 +76,18 @@
         '<label class="field"><span>Weapon DPS <em>(weapons)</em></span><input type="number" step="1" data-ce-stat="weaponDps" value="' + escAttr(A.fmtNumInput(c.stats.weaponDps || 0)) + '"></label>' +
         '<label class="field"><span>Sockets</span><input type="number" step="1" min="0" max="6" data-ce="sockets" value="' + escAttr(A.fmtNumInput(c.sockets)) + '"></label>' +
         '<label class="field checkbox-field span2"><input type="checkbox" data-ce="twoHanded"' + (c.twoHanded ? ' checked' : '') + '><span>Two-handed weapon <em>(competes for Main Hand)</em></span></label>' +
+        '<label class="field checkbox-field span2"><input type="checkbox" data-ce="masterworked"' + (c.masterworked ? ' checked' : '') + '><span>Masterworked <em>(values include masterwork)</em></span></label>' +
       '</div>' +
-      '<div class="editor-section"><div class="eyebrow">Affixes</div><div class="cand-stat-grid">' + (stats.length ? stats.map(([k, v]) =>
-        '<label class="cand-stat-field"><span>' + esc(A.itemStatLabel(k, cls)) + '</span><span class="stat-edit-input"><input type="number" step="' + A.itemStatStep(k, cls) + '" data-ce-stat="' + escAttr(k) + '" value="' + escAttr(A.fmtNumInput(v)) + '"><span class="suffix">' + esc(E.statMeta(k, cls).suffix || 'flat') + '</span></span><button class="icon-btn danger" type="button" data-ce-del-stat="' + escAttr(k) + '" title="Remove stat">×</button></label>').join('') : '<span class="muted small">No affixes yet — add one on the right.</span>') + '</div>' +
+      '<div class="editor-section"><div class="eyebrow">Affixes</div><div class="cand-stat-grid">' + (stats.length ? stats.map(([k, v]) => {
+        const isTempered = c.tempered && c.tempered.key === k;
+        const isOrange = c.orange === k;
+        return '<div class="cand-stat-field"><span>' + esc(A.itemStatLabel(k, cls)) + '</span><span class="stat-edit-input"><input type="number" step="' + A.itemStatStep(k, cls) + '" data-ce-stat="' + escAttr(k) + '" value="' + escAttr(A.fmtNumInput(v)) + '"><span class="suffix">' + esc(E.statMeta(k, cls).suffix || 'flat') + '</span></span><button class="icon-btn danger" type="button" data-ce-del-stat="' + escAttr(k) + '" title="Remove stat">×</button>' +
+          '<span class="stat-flags">' +
+            '<span class="stat-flag' + (isTempered ? ' on' : '') + '" title="This affix is the tempered bonus; it is excluded from comparisons"><input type="checkbox" data-ce-tempered="' + escAttr(k) + '"' + (isTempered ? ' checked' : '') + '> Tempered</span>' +
+            (isTempered ? '<span class="stat-flag-value"><input type="number" step="1" data-ce-tempered-value="' + escAttr(k) + '" value="' + escAttr(A.fmtNumInput(c.tempered.value)) + '" aria-label="Tempered roll value"><span class="suffix">roll</span></span>' : '') +
+            '<span class="stat-flag' + (isOrange ? ' on' : '') + (c.masterworked ? '' : ' disabled') + '" title="Orange +25% masterwork affix"><input type="checkbox" data-ce-orange="' + escAttr(k) + '"' + (isOrange ? ' checked' : '') + (c.masterworked ? '' : ' disabled') + '> Orange +25%</span>' +
+          '</span></div>';
+      }).join('') : '<span class="muted small">No affixes yet — add one on the right.</span>') + '</div>' +
         '<div class="add-row"><select id="ceAddStat" aria-label="Stat to add">' + optionKeys.map(o => '<option value="' + o.v + '">' + esc(o.l) + '</option>').join('') + '</select><button class="btn btn-small" type="button" data-lab-add-stat>Add affix</button></div></div>' +
       '<div class="editor-section"><div class="eyebrow">Item multipliers</div>' + ((c.multipliers || []).length ? c.multipliers.map((m, i) =>
         '<div class="mult-edit-row"><input type="text" data-ce-mult="name" data-index="' + i + '" value="' + escAttr(m.name || '') + '" aria-label="Multiplier name"><select data-ce-mult="bucket" data-index="' + i + '" aria-label="Multiplier bucket">' + A.BUCKETS.map(b => '<option value="' + b.id + '"' + ((m.bucket || 'global') === b.id ? ' selected' : '') + '>' + b.label + '</option>').join('') + '</select><div class="stat-edit-input"><input type="number" step="0.1" data-ce-mult="value" data-index="' + i + '" value="' + escAttr(A.fmtNumInput(m.value)) + '"><span class="suffix">% [x]</span></div><button class="icon-btn danger" type="button" data-ce-del-mult="' + i + '">×</button></div>').join('') : '<div class="muted small empty-inline-note">None</div>') +
@@ -120,7 +129,7 @@
         '<div class="compare-actions"><button class="btn btn-small" type="button" data-lab-editor-toggle>' + (A.LAB.editing ? 'Close editor' : 'Edit candidate') + '</button><button class="btn btn-primary" type="button" data-lab-equip="' + escAttr(c.id) + '"' + (res.invalid ? ' disabled' : '') + '>' + (res.invalid ? 'Cannot equip' : 'Equip candidate') + '</button></div></div>' +
       (res.invalid ? '<div class="alert alert-error"><strong>Slot conflict:</strong> ' + esc(res.conflict) + ' Change the compare slot or free the conflicting slot first.</div>' : '') +
       (res.mwBasis === 'equal' && Math.abs(res.mwFactor - 1) > 1e-6
-        ? '<div class="assumption-note">Candidate stats scaled ×' + res.mwFactor.toFixed(2) + ' to match the equipped item\'s masterwork. Tempers are excluded from both items.</div>'
+        ? '<div class="assumption-note">Candidate compared at the equipped item\'s masterwork' + (res.equipped && res.equipped.masterworked ? ' (12/12' + (res.equipped.orange ? ', orange +25% on ' + esc(A.itemStatLabel(res.equipped.orange, cls)) : '') + ')' : (res.equipped && E.num(res.equipped.masterwork) > 0 ? ' (rank ' + E.num(res.equipped.masterwork) + ')' : '')) + '. Tempers are excluded from both items.</div>'
         : (res.mwBasis === 'base' ? '<div class="assumption-note">Both items are compared without masterwork. Tempers are excluded from both items.</div>' : '')) +
       (A.LAB.editing ? editorHtml(c, cls) : '') +
       '<div class="cmp-kpi-grid">' +
@@ -293,8 +302,26 @@
           } else if (f === 'twoHanded') {
             cand.twoHanded = el.checked;
             if (cand.twoHanded) { cand.compareSlot = 'mainhand'; cand.naturalSlot = 'mainhand'; A.renderActive(); return; }
+          } else if (f === 'masterworked') {
+            cand.masterworked = el.checked;
+            cand.masterwork = el.checked ? 12 : 0;
+            if (!el.checked) cand.orange = null;
+            A.renderActive(); return;
           } else if (['itemPower', 'armor', 'sockets'].includes(f)) cand[f] = Math.max(0, E.num(el.value));
           A.commit();
+        } else if (el.matches('[data-ce-tempered]')) {
+          const key = el.dataset.ceTempered;
+          if (el.checked) cand.tempered = { key, value: cand.tempered && cand.tempered.key === key ? cand.tempered.value : E.num(cand.stats[key]) };
+          else if (cand.tempered && cand.tempered.key === key) cand.tempered = null;
+          A.renderActive(); return;
+        } else if (el.matches('[data-ce-tempered-value]')) {
+          if (!cand.tempered || cand.tempered.key !== el.dataset.ceTemperedValue) return;
+          cand.tempered.value = Math.max(0, E.num(el.value));
+          A.commit(); return;
+        } else if (el.matches('[data-ce-orange]')) {
+          const key = el.dataset.ceOrange;
+          cand.orange = el.checked ? key : (cand.orange === key ? null : cand.orange);
+          A.renderActive(); return;
         } else if (el.matches('[data-ce-stat]')) {
           const k = el.dataset.ceStat, v = parseFloat(el.value);
           if (k === 'weaponDps') { if (!isFinite(v) || v <= 0) delete cand.stats.weaponDps; else cand.stats.weaponDps = v; }

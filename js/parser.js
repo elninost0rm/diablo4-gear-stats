@@ -544,24 +544,23 @@
     item.aspectName = aspectTitle || '';
     item.aspectText = aspectBits.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 
-    // The 5th affix on a tooltip is the tempered affix. Tempers are re-rolled / added later, so a
-    // candidate that has not been tempered yet would look worse than the equipped item if the
-    // temper counted. Exclude it from the item's stats and keep it as reference text.
+    // The 5th affix on a tooltip is normally the tempered affix. Keep its value in the item's
+    // stats (the build really has it) but remember which affix it is, so comparisons can leave
+    // it out: a fresh candidate has not been tempered yet. The Gear tab exposes this as a
+    // per-stat "Tempered" checkbox, so a wrong guess is one click to fix.
+    item.tempered = null;
+    item.masterworked = false;
+    item.orange = null;
     if (parsed.affixLog.length >= 5) {
       const rec = parsed.affixLog[4];
       const c = rec.c;
-      if (c && c.ok) {
-        if (c.type === 'stat') {
-          parsed.stats[c.key] = num(parsed.stats[c.key]) - num(c.value);
-          if (Math.abs(parsed.stats[c.key]) < 0.005) delete parsed.stats[c.key];
-        } else if (c.type === 'mult' && rec.mult) {
-          const mi = parsed.multipliers.indexOf(rec.mult);
-          if (mi >= 0) parsed.multipliers.splice(mi, 1);
-        }
+      if (c && c.ok && c.type === 'stat') {
+        item.tempered = { key: c.key, value: round(num(c.value), 2) };
+        warnings.push('The 5th affix is marked as the tempered bonus (' + c.label + '). It is excluded from upgrade comparisons; change it in the Gear tab if that is wrong.');
+      } else if (rec.unmodeled) {
+        rec.unmodeled.tempered = true;
+        warnings.push('The 5th affix looks like the tempered bonus but is not modeled, so it was left in "tracked only".');
       }
-      if (rec.unmodeled) rec.unmodeled.tempered = true;
-      else item.otherStats.push({ text: 'Tempered affix: ' + stripLeadingDecor(rec.raw).replace(/\s+/g, ' ').trim() });
-      warnings.push('The 5th affix is treated as the tempered affix and was not counted — tempers can be re-rolled or added after you equip the item.');
     }
 
     // Item name: cleaned title block first, then any captured candidate as a fallback.

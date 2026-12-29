@@ -166,6 +166,8 @@
       slot: item.slot, naturalSlot: item.naturalSlot || item.slot, compareSlot: item.compareSlot || item.slot,
       itemPower: E.num(item.itemPower), armor: E.num(item.armor), masterwork: E.num(item.masterwork),
       stats: { ...(item.stats || {}) }, multipliers: E.clone(item.multipliers || []), aspectName: item.aspectName || '',
+      tempered: item.tempered && item.tempered.key ? { key: item.tempered.key, value: E.num(item.tempered.value) } : null,
+      masterworked: !!item.masterworked, orange: item.orange || null,
       aspectText: item.aspectText || '', sockets: E.num(item.sockets), notes: item.notes || '', twoHanded: !!item.twoHanded,
       source: item.source || 'manual', otherStats: E.clone(item.otherStats || []),
     };

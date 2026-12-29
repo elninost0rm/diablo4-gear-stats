@@ -304,6 +304,14 @@ input[type="range"] { cursor: pointer; }
 .stat-edit-list { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; }
 .stat-edit-row { display: grid; grid-template-columns: minmax(0, 1fr) 124px 26px; align-items: center; gap: 6px; background: rgba(0, 0, 0, 0.2); border: 1px solid var(--line-soft); border-radius: 8px; padding: 5px 6px 5px 10px; }
 .stat-edit-label { font-size: 0.8rem; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-flags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.stat-flag { display: inline-flex; align-items: center; gap: 5px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); cursor: pointer; }
+.stat-flag input { width: 13px; height: 13px; accent-color: var(--gold); margin: 0; }
+.stat-flag.on { color: #f3d9a4; }
+.stat-flag.disabled { opacity: 0.4; cursor: not-allowed; }
+.stat-flag-value { display: inline-flex; align-items: center; gap: 4px; }
+.stat-flag-value input { width: 68px; background: #0f0b09; border: 1px solid #3b2c24; border-radius: 6px; color: var(--text); padding: 3px 6px; font-size: 0.72rem; }
+.stat-flag-value .suffix { font-size: 0.62rem; }
 .stat-edit-input { display: flex; align-items: center; background: #0f0b09; border: 1px solid #3b2c24; border-radius: 7px; overflow: hidden; min-width: 0; }
 .stat-edit-input input { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 6px 7px; text-align: right; border-radius: 0; font-variant-numeric: tabular-nums; }
 .stat-edit-input .suffix { font-size: 0.72rem; color: var(--muted); padding: 0 7px 0 2px; white-space: nowrap; }
