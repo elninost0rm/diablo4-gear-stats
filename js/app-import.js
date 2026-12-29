@@ -129,7 +129,7 @@
         '<label class="field"><span>Aspect text</span><textarea rows="2" data-pfield="aspectText">' + esc(it.aspectText || '') + '</textarea></label>' +
         (aspectSuggestions.length ? '<div class="suggestion-row"><span class="muted small">Quick-model from the power text:</span>' + aspectSuggestions.map((s, i) => '<button class="btn btn-ghost btn-small" type="button" data-imp="add-aspect-mult" data-index="' + i + '">+ ' + s.value + '% [x] (' + s.bucket + ')</button>').join('') + '</div>' : '') +
       '</section>' +
-      (it.otherStats && it.otherStats.length ? '<section class="editor-section"><div class="eyebrow">Tracked only — not in the model</div>' + it.otherStats.map((o, i) => '<div class="other-stat-row"><span>' + esc(o.text) + '</span><button class="icon-btn danger" type="button" data-imp="remove-other" data-index="' + i + '" title="Remove line">×</button></div>').join('') + '</section>' : '') +
+      (it.otherStats && it.otherStats.length ? '<section class="editor-section"><div class="eyebrow">Tracked only - not counted</div>' + it.otherStats.map((o, i) => '<div class="other-stat-row"><span>' + esc(o.text) + '</span><button class="icon-btn danger" type="button" data-imp="remove-other" data-index="' + i + '" title="Remove line">×</button></div>').join('') + '</section>' : '') +
       '<div class="import-actions"><button class="btn btn-primary" type="button" data-imp="equip-pending">Equip to ' + esc(targetSlot.name) + '</button>' +
         '<button class="btn" type="button" data-imp="bag-pending">Send to Upgrade Lab bag</button>' +
         '<span class="muted small">' + (equipped ? 'Equipping replaces ' + esc(equipped.name) + ' and moves it to the bag.' : 'This slot is currently empty.') + '</span></div>';

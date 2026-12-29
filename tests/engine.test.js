@@ -193,7 +193,7 @@ test('setCharacterTotal follows gear changes and never stores negative Weapon DP
 });
 
 console.log('Text parsers');
-test('gear sample: chest with armor, five stats and aspect', () => {
+test('gear sample: chest with armor, four stats, tempered affix and aspect', () => {
   const r = P.parseGear(D4Demo.SAMPLE_GEAR_TEXT);
   assert.strictEqual(r.item.name, "Harrogath's Heartplate");
   assert.strictEqual(r.item.rarity, 'Legendary');
@@ -201,7 +201,9 @@ test('gear sample: chest with armor, five stats and aspect', () => {
   assert.strictEqual(r.item.compareSlot, 'chest');
   assert.strictEqual(r.item.armor, 1720);
   assert.strictEqual(r.item.itemPower, 900);
-  assert.deepStrictEqual(r.item.stats, { str: 195, life: 1750, armor: 380, dr: 9.5, resAll: 100 });
+  // The 5th affix is the temper and is excluded; the other four still count.
+  assert.deepStrictEqual(r.item.stats, { str: 195, life: 1750, armor: 380, resAll: 100 });
+  assert.ok(r.item.otherStats.some(o => /^Tempered affix: \+9\.5% Damage Reduction/.test(o.text)), 'temper kept as reference');
   assert.ok(r.item.aspectName.length > 0);
 });
 
@@ -213,6 +215,8 @@ test('weapon sample: two-hander with DPS, stats and crit multiplier', () => {
   assert.strictEqual(r.item.stats.weaponDps, 5610);
   assert.strictEqual(r.item.multipliers.length, 1);
   assert.deepStrictEqual(r.item.multipliers[0], { name: 'Critical Strike Damage Multiplier', bucket: 'crit', value: 28 });
+  assert.strictEqual(r.item.stats.allDamage, undefined, '5th affix (temper) is not counted');
+  assert.ok(r.item.otherStats.some(o => /^Tempered affix: \+30% All Damage/.test(o.text)));
 });
 
 test('stats-sheet parser detects all 25 sample rows across both columns', () => {
@@ -287,8 +291,13 @@ liberate the labor camp, Joritz claimed this`;
   assert.strictEqual(r.item.slot, 'helm');
   assert.strictEqual(r.item.itemPower, 900);
   assert.strictEqual(r.item.armor, 2004);
-  assert.deepStrictEqual(r.item.stats, { str: 319, life: 3230, cdr: 13.1 });
+  // Socketed gems at the bottom are reference only: 139 Strength, not 139 + 2x90.
+  // The 5th affix (+1,550 Life) is the temper and is excluded too, leaving the 1,680 roll.
+  assert.deepStrictEqual(r.item.stats, { str: 139, life: 1680, cdr: 13.1 });
+  assert.strictEqual(r.item.sockets, 2, 'two gem lines imply two filled sockets');
   assert.ok(r.item.otherStats.some(o => /Fury Regeneration/i.test(o.text)), 'fury regen kept as tracked-only');
+  assert.ok(r.item.otherStats.some(o => /Socketed gem: \+90 Strength ×2/.test(o.text)), 'gems listed but not counted');
+  assert.ok(r.item.otherStats.some(o => /^Tempered affix: \+1,550 Maximum Life/.test(o.text)), 'temper listed but not counted');
   assert.ok(r.item.aspectText.includes('48%'), r.item.aspectText);
   assert.ok(!/As he fought/i.test(r.item.aspectText), 'lore stays out of the power text');
   assert.ok(/^Lore: As he fought/.test(r.item.notes || ''), 'lore kept in notes');
@@ -319,9 +328,9 @@ Requires Level 70`;
   close(r.item.stats.attackSpeed, 9.9, 0.01);
   close(r.item.stats.critChance, 7.8, 0.01);
   close(r.item.stats.critDamage, 61, 0.01);
-  assert.strictEqual(r.item.multipliers.length, 1);
-  assert.strictEqual(r.item.multipliers[0].bucket, 'crit');
-  assert.strictEqual(r.item.multipliers[0].value, 55);
+  // The multiplier is the 5th affix here, so it is the temper and is excluded.
+  assert.strictEqual(r.item.multipliers.length, 0);
+  assert.ok(r.item.otherStats.some(o => /^Tempered affix: \+55%\[x\]/.test(o.text)), 'tempered multiplier listed');
 });
 
 console.log('\n' + passed + ' checks passed' + (process.exitCode ? ' (with failures)' : '') + '.');

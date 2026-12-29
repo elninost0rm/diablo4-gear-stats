@@ -12,8 +12,8 @@ Legendary Chest Armor
 +195 Strength +[170 - 210]
 +1,750 Maximum Life +[1,400 - 1,800]
 +380 Armor +[320 - 400]
-+9.5% Damage Reduction [7.0 - 10.0]%
 +100 All Resistances [80 - 120]
++9.5% Damage Reduction [7.0 - 10.0]%
 Aspect of the Iron Bulwark:
 Gain 10%[x] increased damage for 6 seconds after casting a Shout Skill.
 Requires Level 70`;
@@ -28,8 +28,8 @@ Legendary Two-Hand Sword
 +225 Strength +[190 - 240]
 +95% Critical Strike Damage [75 - 100]%
 +800 Maximum Life +[650 - 900]
-+30% All Damage [24 - 36]%
 x28% Critical Strike Damage Multiplier [24 - 32]%
++30% All Damage [24 - 36]%
 Aspect of the Great Cleave:
 Whirlwind deals 20%[x] increased damage and its size is increased.
 Requires Level 70`;

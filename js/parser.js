@@ -356,7 +356,7 @@
     opts = opts || {};
     const warnings = [];
     const lines = gearLines(rawText);
-    const parsed = { stats: {}, multipliers: [], affixes: [], unmodeled: [], headers: [] };
+    const parsed = { stats: {}, multipliers: [], affixes: [], unmodeled: [], headers: [], affixLog: [] };
     const item = {
       id: opts.id || ('item_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
       name: '', rarity: '', slot: '', naturalSlot: '', compareSlot: '',
@@ -451,17 +451,21 @@
       // Affix-like lines (primary stat, temper, etc.)
       if (looksLikeAffix(line)) {
         const c = classifyAffix(line);
+        const rec = { raw: line, c };
+        parsed.affixLog.push(rec);
         if (c.ok) {
           parsed.affixes.push(c);
           if (c.type === 'stat') {
             parsed.stats[c.key] = num(parsed.stats[c.key]) + num(c.value);
             if (c.fromRange) warnings.push('Used the midpoint of the roll range for "' + c.label + '".');
           } else if (c.type === 'mult') {
-            parsed.multipliers.push({ name: c.label, bucket: c.bucket, value: c.value });
+            rec.mult = { name: c.label, bucket: c.bucket, value: c.value };
+            parsed.multipliers.push(rec.mult);
             if (c.fromRange) warnings.push('Used the midpoint of the roll range for "' + c.label + '".');
           }
         } else {
-          parsed.unmodeled.push({ raw: line, core: c.core || '', value: c.value == null ? null : c.value, reason: c.reason });
+          rec.unmodeled = { raw: line, core: c.core || '', value: c.value == null ? null : c.value, reason: c.reason };
+          parsed.unmodeled.push(rec.unmodeled);
         }
         consumed.add(i);
         continue;
@@ -505,6 +509,7 @@
     // glued onto the power description.
     const aspectBits = [];
     const flavorBits = [];
+    const gemLines = [];
     let flavorMode = false;
     let sentenceEnded = false;
     const MECH_WORDS = /\b(damage|chance|second|seconds|cooldown|resource|attack|critical|vulnerable|overpower|skill|enem|hit|stack|barrier|heal|life|fury|mana|spirit|energy|resolve|armor|resist|weapon|cast|movement|speed)\b/i;
@@ -518,13 +523,13 @@
       if (/^socketed\s*:/i.test(clean) || /^empty\s+socket/i.test(clean)) continue;
       const tidy = lines[i].trim().replace(/^[|»>\s]+/, '').trim();
       if (!tidy) continue;
-      // Socketed gems are listed after the unique power ("+90 Strength") and are still affixes.
-      if (sentenceEnded && looksLikeAffix(lines[i])) {
+      // Socketed gems sit at the very bottom of a tooltip, after the aspect / unique power
+      // ("+90 Strength"). They belong to the sockets, not to the item's affixes, so they are
+      // recorded for reference and never added to the stat totals.
+      if (tidy.length <= 48 && !/[.!?]/.test(tidy) && looksLikeAffix(lines[i])) {
         const c = classifyAffix(lines[i]);
         if (c.ok) {
-          parsed.affixes.push(c);
-          if (c.type === 'stat') parsed.stats[c.key] = num(parsed.stats[c.key]) + num(c.value);
-          else if (c.type === 'mult') parsed.multipliers.push({ name: c.label, bucket: c.bucket, value: c.value });
+          gemLines.push(stripLeadingDecor(lines[i]).replace(/\s+/g, ' ').trim());
           consumed.add(i);
           continue;
         }
@@ -538,6 +543,26 @@
     }
     item.aspectName = aspectTitle || '';
     item.aspectText = aspectBits.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+
+    // The 5th affix on a tooltip is the tempered affix. Tempers are re-rolled / added later, so a
+    // candidate that has not been tempered yet would look worse than the equipped item if the
+    // temper counted. Exclude it from the item's stats and keep it as reference text.
+    if (parsed.affixLog.length >= 5) {
+      const rec = parsed.affixLog[4];
+      const c = rec.c;
+      if (c && c.ok) {
+        if (c.type === 'stat') {
+          parsed.stats[c.key] = num(parsed.stats[c.key]) - num(c.value);
+          if (Math.abs(parsed.stats[c.key]) < 0.005) delete parsed.stats[c.key];
+        } else if (c.type === 'mult' && rec.mult) {
+          const mi = parsed.multipliers.indexOf(rec.mult);
+          if (mi >= 0) parsed.multipliers.splice(mi, 1);
+        }
+      }
+      if (rec.unmodeled) rec.unmodeled.tempered = true;
+      else item.otherStats.push({ text: 'Tempered affix: ' + stripLeadingDecor(rec.raw).replace(/\s+/g, ' ').trim() });
+      warnings.push('The 5th affix is treated as the tempered affix and was not counted — tempers can be re-rolled or added after you equip the item.');
+    }
 
     // Item name: cleaned title block first, then any captured candidate as a fallback.
     if (!titleText) {
@@ -598,11 +623,20 @@
     const affixZoneEnd = aspectStart >= 0 ? aspectStart : lines.length;
     for (const u of parsed.unmodeled) {
       const idx = lines.findIndex(l => l === u.raw);
-      if (idx >= 0 && idx < affixZoneEnd) item.otherStats.push({ text: u.raw });
+      if (idx >= 0 && idx < affixZoneEnd) item.otherStats.push({ text: (u.tempered ? 'Tempered affix: ' : '') + u.raw });
     }
     // Deduplicate
     const seen = new Set();
     item.otherStats = item.otherStats.filter(o => { if (seen.has(o.text)) return false; seen.add(o.text); return true; });
+
+    // Socketed gems: reference only, never part of the item's stat totals.
+    if (gemLines.length) {
+      const counts = new Map();
+      for (const g of gemLines) counts.set(g, (counts.get(g) || 0) + 1);
+      for (const [text, n] of counts) item.otherStats.push({ text: 'Socketed gem: ' + text + (n > 1 ? ' ×' + n : '') });
+      item.sockets = Math.max(item.sockets, gemLines.length);
+      warnings.push('Socketed gems (' + gemLines.length + ') are listed for reference only and were not added to the stats.');
+    }
 
     if (!parsed.affixes.length && !parsed.unmodeled.length) warnings.push('No affixes were recognized. Edit the raw text or add stats manually.');
     if (!item.stats.weaponDps && slot === 'mainhand') warnings.push('No weapon DPS detected for this Main Hand item.');
