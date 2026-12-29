@@ -176,6 +176,17 @@ test('sheet import rewrites baselines so totals match the sheet and preserves We
   close(d2.ehp, d.ehp, 0.01, 'idempotent EHP');
 });
 
+test('sheet imported before the weapon does not stack weapon DPS later', () => {
+  let s = D4Demo.makeBlankState();
+  const parsed = P.parseSheet(D4Demo.SAMPLE_SHEET_TEXT, { classId: 'barbarian' });
+  const values = Object.fromEntries(parsed.found.map(f => [f.key, E.num(f.value)]));
+  s = E.applySheetImport(s, values);
+  close(E.computeDerived(s).totals.weaponDps, 5240, 0.01, 'sheet weapon value before a weapon exists');
+  s.gear.mainhand = E.blankItem('mainhand', 'Legendary');
+  s.gear.mainhand.stats.weaponDps = 3000;
+  close(E.computeDerived(s).totals.weaponDps, 3000, 0.01, 'equipped weapon replaces the sheet value, never adds to it');
+});
+
 test('setCharacterTotal follows gear changes and never stores negative Weapon DPS', () => {
   let s = E.setCharacterTotal(demo, 'allDamage', 260);
   close(E.computeDerived(s).totals.allDamage, 260, 0.01);

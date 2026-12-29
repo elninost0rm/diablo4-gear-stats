@@ -431,6 +431,10 @@ input[type="range"] { cursor: pointer; }
 .progress-track > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b27938, #f2c97e); transition: width 0.2s ease; }
 .ocr-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 .ocr-badge { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 800; color: #a5dc8e; background: rgba(143, 195, 122, 0.12); border: 1px solid rgba(143, 195, 122, 0.4); border-radius: 5px; padding: 2px 7px; }
+.import-order .order-body { padding: 0 12px 12px; font-size: 0.84rem; color: var(--muted); }
+.import-order ol { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 5px; }
+.import-order li strong { color: var(--text-2); }
+.import-order p { margin: 0; }
 .ocr-reads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 9px; }
 .ocr-read-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .read-btn { font: inherit; font-size: 0.76rem; font-weight: 600; color: var(--muted); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line-soft); border-radius: 6px; padding: 4px 9px; cursor: pointer; }

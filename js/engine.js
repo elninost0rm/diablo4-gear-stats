@@ -234,6 +234,9 @@
     const tal = talismanResult(state);
     const agg = zeroStats();
     for (const k of ZERO_STATS) agg[k] = num(base[k]) + num(gear[k]) + num(tal.stats[k]);
+    // Weapon DPS belongs to the equipped weapon. If a sheet was imported before the weapon was
+    // entered, its weapon row was stored in the baseline; never add the two together.
+    if (num(gear.weaponDps) > 0) agg.weaponDps = num(gear.weaponDps);
 
     const flatLife = num(base.life) + num(gear.life) + num(tal.stats.life);
     const lifePct = num(base.lifePct) + num(gear.lifePct) + num(tal.stats.lifePct);

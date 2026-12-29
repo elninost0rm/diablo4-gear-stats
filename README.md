@@ -52,11 +52,11 @@ node tests/engine.test.js
 ## Typical workflow
 
 1. **Start from the demo** to see how everything fits, then open **Build & Stats → Data tools → Start a blank build** when you are ready to track your own character.
-2. **Enter what you know manually.** Set class, damage type and character-sheet totals. The engine subtracts equipped gear and Talisman contributions to store only the non-gear baseline, so swapping gear later moves the totals correctly. Weapon DPS is owned by the equipped weapon(s): while a weapon is equipped, the sheet's Weapon DPS field is read-only and sheet imports ignore their Weapon DPS row.
-3. **Import a gear screenshot.** Go to **Import Studio**, paste with `Ctrl+V` (works on any tab), drop an image on the dropzone, or choose a file. Crop if needed, pick a processing mode and OCR layout, press **Recognize selection** (or paste/edit raw text and press **Parse text**). Fix anything OCR misread, then **Equip** or **Send to Upgrade Lab bag**.
-4. **Import a stats-sheet screenshot.** Switch Import Studio to **Stats sheet**, load the image, uncheck any rows you do not want, correct values, and apply. Checked stats are written as character-sheet totals.
+2. **Set the class and damage type**, then fill in the **Talisman** (seal, set charms, Horadric jewelry). Talisman stats are subtracted from sheet totals like gear, so they must be in place before calibration.
+3. **Import your gear.** In **Import Studio**, paste with `Ctrl+V` (works on any tab), drop an image on the dropzone, or choose a file. Crop if needed, then press **Recognize selection** (or paste/edit raw text and press **Parse text**). Fix anything OCR misread, then **Equip** or **Send to Upgrade Lab bag**. Repeat for every equipped piece.
+4. **Apply the stats sheet once.** Switch Import Studio to **Stats sheet**, load the image, uncheck rows you do not want, correct values, and apply. The app subtracts your gear + Talisman and stores the rest as the non-gear baseline — this is the calibration step. Do this **after** gear and Talisman, never before.
 5. **Compare before you commit.** In **Upgrade Lab**, pick any candidates; the overview and comparison update immediately. For each candidate you get a recommended slot (editable), DPS/EHP deltas, itemized diff and conflicts such as a two-handed weapon against an Off-Hand. **Equip** moves the candidate in and the replaced item to the bag.
-6. **Keep the Talisman honest.** In **Build & Stats → Talisman**, match your seal, set charms, Horadric jewelry and Diamond Mind setting. Adjust uptime sliders for conditional set effects so the ranking reflects how you actually play.
+6. **Re-apply the sheet when non-gear sources change** (paragon points, levels, skill passives), or if you add a gear piece that was missing during calibration. Gear swaps alone never need a new sheet.
 7. **Back up** with **Export JSON** whenever you have made meaningful progress.
 
 Sample inputs live in [`samples/`](samples) and can be tried through the **Import Studio** sample buttons too:
@@ -65,6 +65,32 @@ Sample inputs live in [`samples/`](samples) and can be tried through the **Impor
 - `samples/sample_stats_sheet.png` — synthetic character stat sheet
 
 ---
+
+## How imports combine (read this first)
+
+The dashboard stores your build as **two layers**, not one pile of stats:
+
+| Layer | What it holds | Where it comes from |
+| --- | --- | --- |
+| **Gear** | Every equipped item's stats, armor, weapon DPS and `[x]` multipliers, plus the Talisman's set bonuses | Gear tooltips, the Gear tab, the Talisman planner |
+| **Non-gear baseline** | Everything else the character sheet adds up: base stats, levels, paragon boards and glyphs, skill passives, permanent buffs | Solved automatically when you apply a stats sheet |
+
+A stats sheet is a **total**, not a bonus. When you apply one, the app subtracts the currently equipped gear and Talisman from each checked stat and stores the remainder as the baseline. Totals are then always `baseline + gear + Talisman`, so changing one ring moves the numbers by exactly that ring's delta.
+
+### Recommended order
+
+1. **Set the class and damage type** (Build & Stats).
+2. **Enter the Talisman** — seal, set charms and Horadric jewelry. Its stats are subtracted like gear.
+3. **Import every equipped gear piece** (Import Studio) or create the items on the Gear tab.
+4. **Apply the stats sheet once**, with that gear and Talisman already in place. This calibrates the baseline.
+
+After calibration you only touch gear. Re-apply the sheet when your **non-gear** sources change (new paragon points, levels, skill passives), or if you realize a gear piece was missing when you calibrated.
+
+### Why not import the skill tree and paragon too?
+
+Because the game already did that math for you. The character sheet is Blizzard's own derivation of gear + paragon + skills + buffs, including caps, breakpoints and interactions that would be very hard to reproduce from screenshots. Re-deriving everything from tree/board screenshots would be slower and *less* accurate than reading the total. For upgrade comparisons the baseline cancels out anyway — the dashboard only needs the **gear delta**, which it reads from tooltips.
+
+The trade-off is order: importing a sheet before gear exists stores that gear inside the baseline, and adding the gear later double-counts it. The Import Studio now warns before applying a sheet with no gear (or with missing pieces / no Talisman charms), and Weapon DPS never stacks — if a weapon supplies it, the sheet's weapon row is ignored.
 
 ## OCR and privacy
 

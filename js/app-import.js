@@ -63,6 +63,12 @@
       '<p class="page-sub">' + (I.mode === 'gear'
         ? 'Import one item tooltip at a time. After OCR, fix any misread lines in the raw text or in the parsed preview, then equip the item or send it to the Upgrade Lab bag.'
         : 'Import a screenshot of your character stats page. Every detected stat is listed in Step 2; apply them to update your character totals. Undetected stats are left unchanged.') + '</p>' +
+      '<details class="text-fallback import-order"' + (Object.keys(A.state.gear || {}).length === 0 ? ' open' : '') + '><summary>How imports combine <span class="muted small">(recommended order)</span></summary>' +
+        '<div class="order-body"><ol>' +
+          '<li><strong>Gear first.</strong> Import each equipped item (or create it on the Gear tab).</li>' +
+          '<li><strong>Talisman next.</strong> Set your seal, set charms and Horadric jewelry in Build &amp; Stats.</li>' +
+          '<li><strong>Stats sheet last.</strong> The sheet is a <em>total</em>, not a bonus: the app subtracts gear + Talisman and stores the rest (paragon, skills, base stats) as the non-gear baseline.</li>' +
+        '</ol><p class="muted small">After that, only update gear as it changes — totals move by the gear difference. Re-apply the sheet when your non-gear sources change (paragon points, levels, skill passives). Importing the sheet on a build with missing gear bakes that gear into the baseline, and adding it later double-counts it.</p></div></details>' +
       dropBody + progress + reads +
       (I.fileName ? '<div class="file-line"><span class="muted small">' + esc(I.fileName) + '</span><button class="link-btn" type="button" data-imp="pick-file">Replace image</button></div>' : '') +
       '<div class="ocr-options">' +
@@ -161,7 +167,16 @@
     }
     const missing = (res && res.missing) || [];
     const enabledCount = keys.filter(k => ps.enabled[k] !== false).length;
+    // Applying a total before gear/Talisman is entered bakes them into the baseline and
+    // double-counts them once they are added. Warn before the user commits.
+    const gearCount = Object.keys(A.state.gear || {}).length;
+    const orderNotes = [];
+    if (!gearCount) orderNotes.push('No gear is entered yet. This sheet already includes your gear, so applying it now stores those totals as the non-gear baseline — gear added afterwards would stack. Import your equipped gear first, then apply the sheet (or re-apply it after adding gear).');
+    else if (gearCount < 6) orderNotes.push('Only ' + gearCount + ' of 11 slots have gear. Any missing piece is already inside this sheet, so it would be counted twice when you add it. Add the missing gear and re-apply the sheet.');
+    if (d.talisman && !d.talisman.used) orderNotes.push('No Talisman charms are set. If you have charms equipped in game, add them in Build & Stats first — Talisman stats are subtracted like gear.');
+    const orderAlert = orderNotes.length ? '<div class="alert alert-warn"><strong>Before you apply:</strong><ul>' + orderNotes.map(n => '<li>' + esc(n) + '</li>').join('') + '</ul></div>' : '';
     return '<div class="preview-head"><div><div class="eyebrow">Step 2 · Parsed stats sheet</div><h2>' + keys.length + ' stat' + (keys.length === 1 ? '' : 's') + ' detected</h2></div><span class="conf-pill ' + (keys.length >= 12 ? 'good' : keys.length >= 5 ? 'warn' : 'bad') + '">' + keys.length + ' found</span></div>' +
+      orderAlert +
       (warnings.length ? '<div class="alert alert-warn"><strong>Review these points:</strong><ul>' + warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></div>' : '') +
       (infoBits.length ? '<div class="info-chips">' + infoBits + '<span class="muted small">Summary numbers are shown for reference; the model uses the individual stats below.</span></div>' : '') +
       (keys.length ? '<p class="muted small">Only checked stats are applied. Unchecking a row leaves that total untouched. Editing a total rewrites the non-gear baseline for that stat.</p>' + rows : rows) +

@@ -131,7 +131,7 @@
     const mainOffense = ['weaponDps', 'attackSpeed', 'mainStat', 'critChance', 'critDamage', 'vulnerableDamage', 'overpowerChance', 'overpowerDamage', 'allDamage'];
     const defenseKeys = ['life', 'armor', 'dr', 'dodge', ...E.RES_KEYS, 'cdr', 'resourceCostReduction', 'luckyHit'];
     const typedNonZero = E.DMG_KEYS.some(k => E.num(d.totals[k]) !== 0 || E.num(S.baseline[k]) !== 0);
-    const baselineChips = E.ZERO_STATS.filter(k => Math.abs(E.num(S.baseline[k])) > 0.0001).map(k => '<span class="baseline-chip"><span>' + esc(A.itemStatLabel(k, cls)) + '</span><strong>' + esc(k === 'lifePct' ? E.round(S.baseline[k], 2) + '%' : A.fmtStat(k, S.baseline[k], cls)) + '</strong></span>').join('');
+    const baselineChips = E.ZERO_STATS.filter(k => Math.abs(E.num(S.baseline[k])) > 0.0001 && !(k === 'weaponDps' && E.num(d.gear.weaponDps) > 0)).map(k => '<span class="baseline-chip"><span>' + esc(A.itemStatLabel(k, cls)) + '</span><strong>' + esc(k === 'lifePct' ? E.round(S.baseline[k], 2) + '%' : A.fmtStat(k, S.baseline[k], cls)) + '</strong></span>').join('');
 
     A.$('#view').innerHTML =
       '<div class="page-head"><div><div class="eyebrow">Character sheet &amp; systems</div><h1>Build &amp; Stats</h1><p class="page-sub">Enter what you know. Editing a total rewrites only the non-gear baseline for that stat, so later gear swaps keep flowing through correctly.</p></div>' +
@@ -149,6 +149,7 @@
 
       '<section class="card"><div class="section-head"><div><div class="eyebrow">Character totals</div><h2>Stats sheet</h2></div><span class="pill ghost">Edit totals directly</span></div>' +
         '<p class="page-sub">These are effective totals including gear and Talisman. Type the number you see on your stat sheet; the app subtracts gear + Talisman behind the scenes. Life totals account for +% Maximum Life from gear and Talisman.</p>' +
+        '<p class="page-sub">Enter gear and Talisman <em>before</em> a sheet: a sheet imported while gear is missing stores that gear in the baseline, and adding it later double-counts it. Re-apply the sheet after adding gear to re-anchor.</p>' +
         '<div class="sheet-groups"><div><h3 class="sub-heading">Offense</h3><div class="sheet-stat-grid">' + mainOffense.map(k => statInput(k, d)).join('') + '</div>' +
           '<details class="typed-details"' + (typedNonZero ? ' open' : '') + '><summary>Typed damage bonuses <span class="muted small">(' + esc(E.getDamageType(S.damageType).name) + ' is your active type)</span></summary><div class="sheet-stat-grid">' + E.DMG_KEYS.map(k => statInput(k, d)).join('') + '</div></details></div>' +
         '<div><h3 class="sub-heading">Defense &amp; utility</h3><div class="sheet-stat-grid">' + defenseKeys.map(k => statInput(k, d)).join('') + '</div></div></div>' +
@@ -295,7 +296,7 @@
       } else if (act === 'start-blank') {
         if (!window.confirm('Start a blank build? Export first if you want to keep the current build.')) return;
         A.resetImportDraft('gear'); A.resetGearUi(); A.resetLabUi();
-        A.replaceState(DEMO.makeBlankState(), 'Blank build ready. Import a stats sheet or enter stats manually.', 'success');
+        A.replaceState(DEMO.makeBlankState(), 'Blank build ready. Add your gear and Talisman first, then import the stats sheet last.', 'success');
       }
     }));
   }
