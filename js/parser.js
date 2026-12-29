@@ -56,7 +56,12 @@
   function stripLeadingDecor(line) {
     // Strip bullets, gem-like icons and any OCR glyph before the first letter/digit.
     // Keep a leading + or x: they carry meaning for affixes and multipliers.
-    return String(line).replace(/^[^A-Za-z0-9+]+/, '').trim();
+    let t = String(line).replace(/^[^A-Za-z0-9+]+/, '').trim();
+    // A bullet or socket gem often becomes a short token before the affix value
+    // ("e +139 Strength", "o 8.5% Critical Strike Chance"). Drop it, but never drop
+    // an explicit x/X multiplier marker ("x 20% damage").
+    t = t.replace(/^(?![xX]\b)[a-z]{1,3}\s+(?=[+\-]?\d)/, '').trim();
+    return t;
   }
   function stripOcrJunk(line) {
     return String(line).replace(/[|_~`^{}\\]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -168,8 +173,11 @@
     if (/^[+xX]\s*[\d\[(]/i.test(t)) return true;
     // OCR sometimes drops the leading "+" or "x". Accept a leading number with a known stat core.
     if (/^[\d.,]+\s*%?/.test(t)) {
+      // Affixes normally start with "+", but OCR drops it often enough that a bare
+      // "13.1% Cooldown Reduction" must still count as an affix.
       const core = affixCore(t);
-      if (matchStatCore(core, false, /\b[+x]\b/.test(t) || /%\s*\[x\]/i.test(t)).rule) return true;
+      const res = matchStatCore(core, false, /\b[+x]\b/.test(t) || /%\s*\[x\]/i.test(t));
+      if (res.rule || res.key || res.mult) return true;
     }
     return false;
   }
@@ -306,6 +314,44 @@
     return stripOcrJunk(stripLeadingDecor(line)).replace(/[:;]+$/, '').trim();
   }
 
+  /* Item titles use a decorative small-caps font that OCR mangles: "TUSKHELM OF JORITZ THE
+     MIGHTY" comes back as "ff) TUSKHELM @F y*" / "| J@RITZ THE is ~®" / "MIGHTY". The title
+     can wrap over several lines, so the whole leading block is cleaned together. */
+  const TITLE_CONNECTORS = new Set(['of', 'the', 'and', 'de', 'von', 'van', 'der', 'to', 'in']);
+  function cleanItemTitle(parts) {
+    const joined = (parts || []).join(' ')
+      .replace(/[®™]/g, '')
+      .replace(/[@©]/g, 'O')          // decorative O reads as @ / ©
+      .replace(/(^|\s)\|(?=[A-Za-z])/g, '$1J'); // decorative J reads as a bar
+    const kept = [];
+    for (const rawTok of joined.split(/\s+/)) {
+      const tok = rawTok.replace(/[^A-Za-z'\-]/g, '').replace(/^[-']+|[-']+$/g, '');
+      if (!tok) continue;
+      const lower = tok.toLowerCase();
+      if (TITLE_CONNECTORS.has(lower) && tok.length <= 4) { kept.push(lower); continue; }
+      if (/^[A-Z]{2,}$/.test(tok)) { kept.push(tok.charAt(0) + tok.slice(1).toLowerCase()); continue; }
+      if (/^[A-Z]/.test(tok) && tok.length >= 3) { kept.push(tok); continue; }
+      if (/^[a-z]{3,}$/.test(tok)) { kept.push(tok.charAt(0).toUpperCase() + tok.slice(1)); continue; }
+      // Anything else is an OCR crumb ("ff", "y", "is", "A").
+    }
+    // Collapse duplicated tokens ("J Joritz" from a bar + a J).
+    const out = [];
+    for (const tok of kept) if (!out.length || out[out.length - 1].toLowerCase() !== tok.toLowerCase()) out.push(tok);
+    if (out.length) out[0] = out[0].charAt(0).toUpperCase() + out[0].slice(1);
+    return out.join(' ').trim();
+  }
+
+  // Leading lines that belong to the item title (before rarity/type/item power/affixes).
+  function isTitleLine(line) {
+    const t = stripLeadingDecor(line);
+    if (!t) return false;
+    if (isMetaLine(t) || detectRarity(t) || /item\s*power/i.test(t)) return false;
+    if (/^[\d,]+/.test(t)) return false;
+    if (looksLikeAffix(line)) return false;
+    if (detectSlotKeyword(t) && isSlotMetaLine(t)) return false;
+    return true;
+  }
+
   function parseGear(rawText, opts) {
     opts = opts || {};
     const warnings = [];
@@ -334,7 +380,18 @@
     const consumed = new Set();
     const nameCandidates = [];
 
+    // The title is the leading run of lines before the rarity / type header. OCR usually wraps
+    // the decorative title over two or three lines and mixes in icon glyphs.
+    let titleEnd = 0;
+    for (let i = 0; i < Math.min(lines.length, 5); i++) {
+      if (!isTitleLine(lines[i])) break;
+      titleEnd = i + 1;
+    }
+    const titleText = titleEnd ? cleanItemTitle(lines.slice(0, titleEnd)) : '';
+    for (let i = 0; i < titleEnd; i++) consumed.add(i);
+
     for (let i = 0; i < lines.length; i++) {
+      if (i < titleEnd) continue;
       const line = lines[i];
       const clean = stripLeadingDecor(line);
       const low = clean.toLowerCase();
@@ -428,12 +485,13 @@
           continue;
         }
         aspectStart = i;
-        aspectTitle = clean.replace(/:\s*$/, '').trim();
+        // Unique powers have no "Name:" title line — keep their first line in the body text.
+        aspectTitle = /:\s*$/.test(clean) ? clean.replace(/:\s*$/, '').trim() : '';
         continue;
       }
 
-      // Otherwise this is the item name.
-      if (!nameSet) {
+      // Otherwise this is the item name (only when the title block was not detected).
+      if (!nameSet && !titleText) {
         item.name = cleanGearName(clean);
         nameSet = true;
         nameCandidates.push(item.name);
@@ -442,11 +500,14 @@
       }
     }
 
-    // Join name continuation lines: a line before metadata that starts lowercase or previous line ends with a connector.
-    // (The simple loop above takes the first title line, which is the most reliable piece of OCR text.)
-
-    // Aspect text: everything from aspectStart on, except system footers.
+    // Aspect / unique power text: everything from aspectStart on, except system footers.
+    // Flavour (lore) lines after the mechanical text are kept separately instead of being
+    // glued onto the power description.
     const aspectBits = [];
+    const flavorBits = [];
+    let flavorMode = false;
+    let sentenceEnded = false;
+    const MECH_WORDS = /\b(damage|chance|second|seconds|cooldown|resource|attack|critical|vulnerable|overpower|skill|enem|hit|stack|barrier|heal|life|fury|mana|spirit|energy|resolve|armor|resist|weapon|cast|movement|speed)\b/i;
     for (let i = aspectStart; i >= 0 && i < lines.length; i++) {
       if (consumed.has(i)) continue;
       const clean = stripLeadingDecor(lines[i]);
@@ -456,26 +517,48 @@
       if (/^cannot\s+be\s+(modified|salvaged|traded)/i.test(clean)) continue;
       if (/^socketed\s*:/i.test(clean) || /^empty\s+socket/i.test(clean)) continue;
       const tidy = lines[i].trim().replace(/^[|»>\s]+/, '').trim();
-      aspectBits.push(tidy.replace(/:\s*$/, '') === aspectTitle ? '' : tidy);
+      if (!tidy) continue;
+      // Socketed gems are listed after the unique power ("+90 Strength") and are still affixes.
+      if (sentenceEnded && looksLikeAffix(lines[i])) {
+        const c = classifyAffix(lines[i]);
+        if (c.ok) {
+          parsed.affixes.push(c);
+          if (c.type === 'stat') parsed.stats[c.key] = num(parsed.stats[c.key]) + num(c.value);
+          else if (c.type === 'mult') parsed.multipliers.push({ name: c.label, bucket: c.bucket, value: c.value });
+          consumed.add(i);
+          continue;
+        }
+      }
+      const bodyLine = tidy.replace(/^[^A-Za-z0-9]+/, '').trim();
+      if (!bodyLine) continue;
+      if (!flavorMode && sentenceEnded && /^[A-Z]/.test(bodyLine) && !/[%\d\[]/.test(bodyLine) && !MECH_WORDS.test(bodyLine)) flavorMode = true;
+      if (flavorMode) { flavorBits.push(bodyLine); continue; }
+      aspectBits.push(bodyLine.replace(/:\s*$/, '') === aspectTitle ? '' : bodyLine);
+      if (/[.!?]$/.test(bodyLine)) sentenceEnded = true;
     }
     item.aspectName = aspectTitle || '';
     item.aspectText = aspectBits.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 
-    // Fallback: item name from the first non-system line(s) if nothing was captured as name.
-    if (!item.name) {
-      if (!nameCandidates.length) {
-        const first = lines.find(l => !/^(requires?|item power|socket|empty socket|ancestral|horadric|legendary|unique|rare|magic)\b/i.test(stripLeadingDecor(l))) || lines[0];
-        if (first) nameCandidates.push(cleanGearName(first));
+    // Item name: cleaned title block first, then any captured candidate as a fallback.
+    if (!titleText) {
+      if (!item.name) {
+        if (!nameCandidates.length) {
+          const first = lines.find(l => !/^(requires?|item power|socket|empty socket|ancestral|horadric|legendary|unique|rare|magic)\b/i.test(stripLeadingDecor(l))) || lines[0];
+          if (first) nameCandidates.push(cleanGearName(first));
+        }
+        item.name = (nameCandidates.length ? nameCandidates.join(' ') : 'Imported Item');
+      } else if (nameCandidates.length > 1 && nameCandidates[0] === item.name) {
+        // e.g. OCR wrapped "Runic Gloves" / "of Serration" across two lines
+        const second = nameCandidates[1];
+        if (second && !/^(ancestral|horadric|legendary|unique|rare|magic|requires|socket)/i.test(second) && nameCandidates[0].length < 30) {
+          item.name = nameCandidates[0] + ' ' + second;
+        }
       }
-      item.name = (nameCandidates.length ? nameCandidates.join(' ') : 'Imported Item');
-    } else if (nameCandidates.length > 1 && nameCandidates[0] === item.name) {
-      // e.g. OCR wrapped "Runic Gloves" / "of Serration" across two lines
-      const second = nameCandidates[1];
-      if (second && !/^(ancestral|horadric|legendary|unique|rare|magic|requires|socket)/i.test(second) && nameCandidates[0].length < 30) {
-        item.name = nameCandidates[0] + ' ' + second;
-      }
+      item.name = cleanGearName(item.name || 'Imported Item').slice(0, 80);
+    } else {
+      item.name = titleText.slice(0, 80);
     }
-    item.name = cleanGearName(item.name || 'Imported Item').slice(0, 80);
+    if (flavorBits.length) item.notes = 'Lore: ' + flavorBits.join(' ').replace(/\s+/g, ' ').trim();
 
     // Defaults + warnings
     if (!item.rarity) { item.rarity = 'Legendary'; warnings.push('Rarity not detected — defaulted to Legendary.'); }
@@ -768,8 +851,8 @@
     if (!text) return [];
     const out = [];
     const cleaned = normalizeText(text).replace(/[\u2013\u2014]/g, '-');
-    // Patterns like "55%[x]", "55% [x]", "x[40 - 60]%", "x55%"
-    const re1 = /(\d+(?:\.\d+)?)\s*%\s*\[x\]/gi;
+    // Patterns like "55%[x]", "55% [x]", "x[40 - 60]%", "x55%", plus OCR noise "48%)x|" / "48%|x]".
+    const re1 = /(\d+(?:\.\d+)?)\s*%\s*[\[(|)]?\s*[xX]\s*[\])|]?/g;
     let m;
     while ((m = re1.exec(cleaned))) {
       const start = Math.max(0, m.index - 36), end = Math.min(cleaned.length, m.index + 60);

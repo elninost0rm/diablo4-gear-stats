@@ -72,7 +72,10 @@ Sample inputs live in [`samples/`](samples) and can be tried through the **Impor
 - Screenshots never leave the device. The site makes no analytics or external asset requests while you use it; the only external URLs in the app are the source links on the Reference tab.
 - Images are preprocessed on a canvas before recognition: crop → optional upscale → isolate bright text via the max RGB channel → contrast stretch ("Soft contrast") or Otsu threshold ("High contrast / black & white").
 - Two OCR layouts are available: **Single text block** (PSM 6, good for item tooltips) and **Sparse text** (PSM 11, helps with two-column stat panels).
-- OCR is treated as a first draft. The raw text box is always editable and every parsed stat/value/multiplier can be corrected before anything touches the build. Noisy tooltips (range brackets, bullets, wrapped aspect lines, split names) are handled on a best-effort basis in `js/parser.js`; expect to fix something on most real screenshots.
+- Each screenshot is read **three ways** — standard (PSM 6), sparse text (PSM 11) and high-contrast/binary — and the read that parses into the most usable item is selected automatically. A small **OCR reads** switcher lets you compare the passes and pick another one; the parser runs again on the chosen text.
+- Sparse text is usually the best pass for real tooltips: it keeps the item icon out of the title line and stops bullets/gem icons from gluing onto affix values.
+- The parser is tuned for real D4 tooltips, not just clean text: decorative small-caps titles (`TUSKHELM ©®F` / `|@RITZ THE` / `MIGHTY` → "Tuskhelm of Joritz the Mighty"), affixes without a leading `+` (`13.1% Cooldown Reduction`), rolls wrapped across lines (`[5.0 -` / `8.0]%`), duplicate life rolls (summed), socketed gems listed after the unique power (counted as stats) and lore/flavour text (moved to item notes instead of the power text).
+- OCR is still a first draft. The raw text box is always editable and every parsed stat/value/multiplier can be corrected before anything touches the build; expect to fix a name or a value on some screenshots.
 
 ---
 
@@ -154,7 +157,7 @@ Season 16 launched December 1, 2026; details can change with hotfixes. Treat the
 - **Relative index, not sheet DPS.** Use it to rank pieces; do not expect the absolute number to match the in-game character sheet.
 - **Not a skill simulator.** Attack speed, cooldowns, resources, Overpower, crowd-control, positional/conditional uptime and enemy defenses are outside the DPS formula.
 - **Talisman numeric effects are approximations.** See above; patch 3.3.x hotfixes may also adjust wording or values.
-- **OCR needs review.** Real tooltips with unusual fonts, transparent backgrounds, overlapping icons or non-English text will produce errors. Crop tightly, try the other processing/layout option, and correct the text.
+- **OCR needs review.** The three-pass reader handles most in-game tooltips, but unusual fonts, transparent backgrounds, overlapping icons or non-English text still produce errors. Crop tightly, switch OCR reads, and correct the text. Socketed gems are counted as stats (the model has no separate gem slot), and the decorative item title can lose a letter (`Joritz` → `Oritz`) depending on the pass.
 - **Class-specific mechanics are generic.** All eight classes use the same damage skeleton with their primary stat; class passives, paragon boards and skill trees are represented only through sheet totals and custom multipliers.
 - **Baseline changes are not versioned per item.** Importing a new sheet rewrites the stored baseline for the checked stats; that is intentional (the sheet describes your current character) but worth knowing before comparing old exports.
 - **Storage is per browser/device.** Clear site data and you lose the build unless you exported JSON.
@@ -181,7 +184,7 @@ js/app-reference.js     Season 16 Reference tab
 js/app.js               boot
 vendor/tesseract/       self-hosted Tesseract.js 6.0.1 worker, LSTM core, English model and licenses
 samples/                synthetic sample screenshots for manual testing
-tests/engine.test.js    dependency-free Node regression checks (16 checks)
+tests/engine.test.js    dependency-free Node regression checks (17 checks, incl. a real OCR tooltip)
 tests/sets_source.json  raw D4 Forge set snapshot used to build js/data.js
 serve.py                local static server with no-cache headers
 start_dashboard.bat     Windows one-click local launcher

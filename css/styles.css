@@ -431,6 +431,12 @@ input[type="range"] { cursor: pointer; }
 .progress-track > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #b27938, #f2c97e); transition: width 0.2s ease; }
 .ocr-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
 .ocr-badge { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 800; color: #a5dc8e; background: rgba(143, 195, 122, 0.12); border: 1px solid rgba(143, 195, 122, 0.4); border-radius: 5px; padding: 2px 7px; }
+.ocr-reads { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 9px; }
+.ocr-read-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.read-btn { font: inherit; font-size: 0.76rem; font-weight: 600; color: var(--muted); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line-soft); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
+.read-btn:hover { color: var(--text); border-color: var(--line); }
+.read-btn.active { color: #f3d9a4; border-color: rgba(224, 163, 77, 0.6); background: rgba(224, 163, 77, 0.12); }
+.read-btn .muted { font-weight: 500; }
 .ocr-options { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px; align-items: flex-end; }
 .ocr-options .field { flex: 1 1 180px; }
 .ocr-options select { padding: 7px 26px 7px 9px; font-size: 0.82rem; }

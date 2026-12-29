@@ -45,7 +45,13 @@
 
     const progress = I.status === 'working' ? (
       '<div class="ocr-progress"><div class="ocr-progress-head"><span>' + esc(I.statusText || 'Starting OCR…') + '</span><strong id="ocrPct">' + Math.round((I.progress || 0) * 100) + '%</strong></div><div class="progress-track"><span id="ocrBar" style="width:' + Math.round((I.progress || 0) * 100) + '%"></span></div><div class="muted small">First run loads the OCR engine (~10 MB, cached by the browser).</div></div>'
-    ) : (I.status === 'error' ? '<div class="alert alert-error">' + esc(I.error || 'OCR failed.') + '</div>' : (I.ocrMeta && I.ocrMeta.text !== undefined ? '<div class="ocr-meta"><span class="ocr-badge">OCR done</span><span class="muted small">' + (I.ocrMeta.elapsedMs / 1000).toFixed(1) + 's · confidence ' + Math.round(I.ocrMeta.confidence) + '% · ' + I.ocrMeta.width + '×' + I.ocrMeta.height + ' processed</span></div>' : ''));
+    ) : (I.status === 'error' ? '<div class="alert alert-error">' + esc(I.error || 'OCR failed.') + '</div>' : (I.ocrMeta ? '<div class="ocr-meta"><span class="ocr-badge">OCR done</span><span class="muted small">' + (I.ocrMeta.elapsedMs / 1000).toFixed(1) + 's · confidence ' + Math.round(I.ocrMeta.confidence) + '% · ' + I.ocrMeta.width + '×' + I.ocrMeta.height + ' processed' + (I.ocrMeta.label ? ' · ' + esc(I.ocrMeta.label) + ' read' : '') + '</span></div>' : ''));
+
+    const reads = (I.status !== 'working' && I.ocrReads && I.ocrReads.length > 1)
+      ? '<div class="ocr-reads"><span class="muted small">OCR reads — pick the one that looks right:</span><div class="ocr-read-btns">' +
+        I.ocrReads.map((r, i) => '<button type="button" class="read-btn' + (i === I.readIndex ? ' active' : '') + '" data-imp="ocr-read" data-index="' + i + '" title="' + escAttr(r.label + ' read — ' + readStatCount(r) + ' stats parsed') + '">' + esc(r.label) + ' <span class="muted small">' + readStatCount(r) + ' stats</span></button>').join('') +
+        '</div></div>'
+      : '';
 
     const samples = I.mode === 'sheet'
       ? '<button class="btn btn-ghost btn-small" type="button" data-imp="sample" data-sample="sheet">Load sample stats sheet</button>'
@@ -57,11 +63,10 @@
       '<p class="page-sub">' + (I.mode === 'gear'
         ? 'Import one item tooltip at a time. After OCR, fix any misread lines in the raw text or in the parsed preview, then equip the item or send it to the Upgrade Lab bag.'
         : 'Import a screenshot of your character stats page. Every detected stat is listed in Step 2; apply them to update your character totals. Undetected stats are left unchanged.') + '</p>' +
-      dropBody + progress +
+      dropBody + progress + reads +
       (I.fileName ? '<div class="file-line"><span class="muted small">' + esc(I.fileName) + '</span><button class="link-btn" type="button" data-imp="pick-file">Replace image</button></div>' : '') +
       '<div class="ocr-options">' +
-        '<label class="field inline-field"><span>Image processing</span><select data-imp="variant"><option value="soft"' + (I.variant === 'soft' ? ' selected' : '') + '>Soft contrast (recommended)</option><option value="binary"' + (I.variant === 'binary' ? ' selected' : '') + '>High contrast / black &amp; white</option></select></label>' +
-        '<label class="field inline-field"><span>OCR layout</span><select data-imp="psm"><option value="6"' + (I.psm !== '11' ? ' selected' : '') + '>Single text block (tooltips)</option><option value="11"' + (I.psm === '11' ? ' selected' : '') + '>Sparse text (columns / stat panels)</option></select></label>' +
+        '<p class="muted small ocr-auto-note">Each screenshot is read three ways (standard, sparse and high-contrast), then the read that parses into the most usable item is selected automatically. Switch reads above if another one looks better.</p>' +
         '<input type="file" id="importFileInput" accept="image/*" hidden>' +
       '</div>' +
       '<details class="text-fallback"' + (!I.img && (I.rawText || I.mode === 'gear' || I.mode === 'sheet') ? ' open' : '') + '><summary>Or paste text manually <span class="muted small">(no screenshot needed)</span></summary>' +
@@ -100,6 +105,7 @@
     const slotOptions = DATA.slots.map(s => '<option value="' + s.id + '"' + (s.id === it.compareSlot ? ' selected' : '') + '>' + s.name + (A.state.gear[s.id] ? ' — ' + esc(A.state.gear[s.id].name) : ' — empty') + '</option>').join('');
     const naturalOptions = DATA.slots.map(s => '<option value="' + s.id + '"' + ((it.naturalSlot || it.slot) === s.id ? ' selected' : '') + '>' + s.name + '</option>').join('');
     const equipNote = it.compareSlot === 'offhand' && A.state.gear.mainhand && A.state.gear.mainhand.twoHanded ? '<div class="alert alert-warn">Your Main Hand is two-handed. Equipping this off-hand will move the Main Hand weapon to the Upgrade Lab bag.</div>' : '';
+    const aspectSuggestions = P.suggestAspectMultipliers(it.aspectText || '');
     return '<div class="preview-head"><div><div class="eyebrow">Step 2 · Parsed gear</div><h2>' + esc(it.name || 'Imported Item') + '</h2></div><span class="conf-pill ' + (conf >= 70 ? 'good' : conf >= 40 ? 'warn' : 'bad') + '">' + Math.round(conf) + '% parse confidence</span></div>' +
       (warnings.length ? '<div class="alert alert-warn"><strong>Review these points:</strong><ul>' + warnings.map(w => '<li>' + esc(w) + '</li>').join('') + '</ul></div>' : '') +
       '<p class="muted small">OCR and parsing are best-effort. Compare each field with the tooltip and correct anything that looks off before saving.</p>' +
@@ -110,7 +116,7 @@
         '<label class="field"><span>Item Power</span><input type="number" step="1" data-pfield="itemPower" value="' + escAttr(A.fmtNumInput(it.itemPower)) + '"></label>' +
         '<label class="field"><span>Base item armor</span><input type="number" step="1" data-pfield="armor" value="' + escAttr(A.fmtNumInput(it.armor)) + '"></label>' +
         '<label class="field"><span>Sockets</span><input type="number" step="1" min="0" max="6" data-pfield="sockets" value="' + escAttr(A.fmtNumInput(it.sockets)) + '"></label>' +
-        '<label class="field"><span>Weapon DPS <em>(weapons)</em></span><input type="number" step="1" data-pstat="weaponDps" value="' + escAttr(A.fmtNumInput(it.stats.weaponDps || 0)) + '"></label>' +
+        (A.WEAPON_SLOTS.includes(it.naturalSlot) ? '<label class="field"><span>Weapon DPS <em>(weapons)</em></span><input type="number" step="1" data-pstat="weaponDps" value="' + escAttr(A.fmtNumInput(it.stats.weaponDps || 0)) + '"></label>' : '') +
         '<label class="field span2"><span>Equip / compare against slot</span><select data-pfield="compareSlot">' + slotOptions + '</select></label>' +
         '<label class="field checkbox-field span2"><input type="checkbox" data-pfield="twoHanded"' + (it.twoHanded ? ' checked' : '') + (it.naturalSlot && it.naturalSlot !== 'mainhand' ? ' disabled' : '') + '><span>Two-handed weapon <em>(Main Hand only; moves any Off-Hand to the bag)</em></span></label>' +
       '</div>' + equipNote +
@@ -120,7 +126,9 @@
       '<section class="editor-section"><div class="section-head tight"><h3>Item multipliers</h3></div><div class="mult-edit-list">' + gearMultRows(it) + '</div><button class="btn btn-small" type="button" data-imp="add-pmult">Add multiplier</button></section>' +
       '<section class="editor-section"><div class="section-head tight"><h3>Aspect / unique power</h3><span class="muted small">Reference only until you add it as a buff</span></div>' +
         '<label class="field"><span>Aspect name</span><input type="text" data-pfield="aspectName" value="' + escAttr(it.aspectName || '') + '"></label>' +
-        '<label class="field"><span>Aspect text</span><textarea rows="2" data-pfield="aspectText">' + esc(it.aspectText || '') + '</textarea></label></section>' +
+        '<label class="field"><span>Aspect text</span><textarea rows="2" data-pfield="aspectText">' + esc(it.aspectText || '') + '</textarea></label>' +
+        (aspectSuggestions.length ? '<div class="suggestion-row"><span class="muted small">Quick-model from the power text:</span>' + aspectSuggestions.map((s, i) => '<button class="btn btn-ghost btn-small" type="button" data-imp="add-aspect-mult" data-index="' + i + '">+ ' + s.value + '% [x] (' + s.bucket + ')</button>').join('') + '</div>' : '') +
+      '</section>' +
       (it.otherStats && it.otherStats.length ? '<section class="editor-section"><div class="eyebrow">Tracked only — not in the model</div>' + it.otherStats.map((o, i) => '<div class="other-stat-row"><span>' + esc(o.text) + '</span><button class="icon-btn danger" type="button" data-imp="remove-other" data-index="' + i + '" title="Remove line">×</button></div>').join('') + '</section>' : '') +
       '<div class="import-actions"><button class="btn btn-primary" type="button" data-imp="equip-pending">Equip to ' + esc(targetSlot.name) + '</button>' +
         '<button class="btn" type="button" data-imp="bag-pending">Send to Upgrade Lab bag</button>' +
@@ -285,17 +293,70 @@
     A.updateChrome();
   }
 
+  function scoreGearRead(r, read) {
+    const affixes = (r.parsed && r.parsed.affixes) || [];
+    const ok = affixes.filter(a => a.ok).length;
+    const unmodeled = ((r.parsed && r.parsed.unmodeled) || []).length;
+    let s = ok * 14 - unmodeled * 4;
+    if (r.item.itemPower) s += 5;
+    if (r.item.armor) s += 3;
+    if (r.item.rarity) s += 4;
+    if (r.item.slot) s += 4;
+    if (r.item.name) s += 5;
+    // Icon glyphs and decorative-font noise in the title read as punctuation; prefer cleaner titles.
+    s -= ((r.item.name || '').match(/[^A-Za-z' \-]/g) || []).length * 2;
+    s += Math.min(6, (read.confidence || 0) / 15);
+    return s;
+  }
+  function scoreSheetRead(r, read) {
+    return ((r.found || []).length) * 8 + (read.confidence || 0) / 10;
+  }
+
+  function readStatCount(read) {
+    if (!read || !read.parsed) return 0;
+    if (read.parsed.item) return ((read.parsed.parsed && read.parsed.parsed.affixes) || []).filter(a => a.ok).length;
+    return (read.parsed.found || []).length;
+  }
+
+  function applyRead(I, index) {
+    const read = (I.ocrReads || [])[index];
+    if (!read) return;
+    I.readIndex = index;
+    I.rawText = read.text || '';
+    I.ocrMeta = { confidence: read.confidence, elapsedMs: read.elapsedMs, width: read.width, height: read.height, label: read.label };
+    I.variant = read.variant;
+    I.psm = read.psm;
+  }
+
   async function runRecognition() {
     const I = currentI();
     if (!I.img) { A.toast('Load a screenshot first.', 'error'); return; }
     if (I.status === 'working') return;
     I.status = 'working'; I.progress = 0.03; I.statusText = 'Loading OCR core…'; I.error = ''; I.message = null;
+    I.ocrReads = null; I.readIndex = 0;
     if (!ocrHandlerBound) { OCR.setProgressHandler(handleOcrProgress); ocrHandlerBound = true; }
     renderImport();
     try {
-      const out = await OCR.recognize(I.img, { mode: I.mode, crop: I.crop, variant: I.variant, psm: I.psm || '6' });
-      I.rawText = out.text || '';
-      I.ocrMeta = out;
+      const reads = await OCR.recognizePasses(I.img, {
+        mode: I.mode, crop: I.crop,
+        onPass: p => {
+          I.statusText = 'Reading text… (' + (p.index + 1) + ' of ' + p.total + ': ' + p.label + ')';
+          I.progress = Math.min(0.95, 0.15 + (0.8 * p.index) / p.total);
+          const bar = document.getElementById('ocrBar'), pctEl = document.getElementById('ocrPct');
+          if (bar) bar.style.width = Math.round(I.progress * 100) + '%';
+          if (pctEl) pctEl.textContent = Math.round(I.progress * 100) + '%';
+        },
+      });
+      // Score every read by how well it parses, then keep the best one.
+      const scored = reads.map(read => {
+        const parsed = I.mode === 'gear'
+          ? P.parseGear(read.text, { defaultSlot: 'helm' })
+          : P.parseSheet(read.text, { classId: A.state.classId });
+        const score = I.mode === 'gear' ? scoreGearRead(parsed, read) : scoreSheetRead(parsed, read);
+        return { ...read, parsed, score };
+      }).sort((a, b) => b.score - a.score);
+      I.ocrReads = scored;
+      applyRead(I, 0);
       I.status = 'done'; I.progress = 1; I.statusText = 'Done';
       parseCurrent();
     } catch (err) {
@@ -365,6 +426,7 @@
     Object.assign(I, {
       mode: I.mode || 'gear', fileName: name || file.name || 'screenshot.png', crop: { x: 0, y: 0, w: 1, h: 1 },
       rawText: '', result: null, pendingItem: null, gearResult: null, pendingSheet: null, ocrMeta: null,
+      ocrReads: null, readIndex: 0,
       status: 'idle', progress: 0, statusText: '', error: '', message: null,
     });
     try {
@@ -428,10 +490,12 @@
       else if (act === 'mode') {
         if (I2.mode === btn.dataset.mode) return;
         I2.mode = btn.dataset.mode; I2.message = null; I2.pendingItem = null; I2.gearResult = null; I2.pendingSheet = null; I2.result = null;
+        I2.ocrReads = null; I2.readIndex = 0;
         if (I2.img) { I2.rawText = ''; I2.ocrMeta = null; I2.status = 'idle'; renderImport(); }
         else if (I2.rawText) parseCurrent(); else renderImport();
       } else if (act === 'reset-crop') { I2.crop = { x: 0, y: 0, w: 1, h: 1 }; renderImport(); }
       else if (act === 'recognize') runRecognition();
+      else if (act === 'ocr-read') { applyRead(I2, Number(btn.dataset.index)); parseCurrent(); }
       else if (act === 'parse') parseCurrent();
       else if (act === 'sample') {
         I2.mode = 'gear';
@@ -441,7 +505,7 @@
       } else if (act === 'dismiss-message') {
         I2.message = null; I2.rawText = ''; I2.pendingItem = null; I2.pendingSheet = null; I2.gearResult = null; I2.result = null;
         if (I2.img && I2.img.revoke) { try { I2.img.revoke(); } catch (err) { /* ignore */ } }
-        I2.img = null; I2.fileName = ''; I2.crop = { x: 0, y: 0, w: 1, h: 1 }; I2.ocrMeta = null; I2.status = 'idle'; I2.error = '';
+        I2.img = null; I2.fileName = ''; I2.crop = { x: 0, y: 0, w: 1, h: 1 }; I2.ocrMeta = null; I2.ocrReads = null; I2.readIndex = 0; I2.status = 'idle'; I2.error = '';
         renderImport(); A.updateChrome();
       } else if (act === 'apply-sheet') applySheet();
       else if (act === 'equip-pending') savePending('equip');
@@ -477,6 +541,13 @@
     if (act === 'remove-other') { it.otherStats.splice(Number(btn.dataset.index), 1); renderImport(); return; }
     if (act === 'add-pmult') { it.multipliers.push({ name: 'Critical Strike Damage Multiplier', bucket: 'crit', value: 20 }); renderImport(); return; }
     if (act === 'remove-pmul' || act === 'remove-pmult') { it.multipliers.splice(Number(btn.dataset.index), 1); renderImport(); return; }
+    if (act === 'add-aspect-mult') {
+      const s = P.suggestAspectMultipliers(it.aspectText || '')[Number(btn.dataset.index)];
+      if (!s) return;
+      it.multipliers.push({ name: (it.name || 'Item') + ' — power', bucket: s.bucket, value: s.value });
+      renderImport();
+      return;
+    }
   }
 
   function applySheet() {

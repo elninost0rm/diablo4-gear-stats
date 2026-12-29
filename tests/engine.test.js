@@ -230,6 +230,74 @@ test('stats-sheet parser detects all 25 sample rows across both columns', () => 
   }
 });
 
+test('real screenshot: decorative unique title, wrapped cooldown roll, socketed gems, lore', () => {
+  // Verbatim OCR (sparse layout) of an in-game "Tuskhelm of Joritz the Mighty" tooltip.
+  const ocr = `TUSKHELM ©®F
+
+|@RITZ THE
+
+A
+
+Ye
+
+MIGHTY
+
+Ancestral Unique Helm
+
+900 Item Power
+
+25 (@ +25) Quality
+
+2,004 Armor
+
++139 Strength +[100 - 121]
+
++1,680 Maximum Life [1,226 - 1,450]
+
++5 Fury Regeneration +[3 - 4]
+
+°
+
+13.1% Cooldown Reduction [5.0 -
+
+8.0]%
+
++1,550 Maximum Life [1,000 - 1,500]
+
+When you gain Berserking while
+
+already Berserk, you become more
+
+enraged granting 48%)x| [40 - 50}%
+
+increased damage, 6 Fury per second,
+
+and 10% Cooldown Reduction.
+
+@ +90 Strength
+
+@ +90 Strength
+
+As he fought with side by side with Raekor to
+
+liberate the labor camp, Joritz claimed this`;
+  const r = P.parseGear(ocr);
+  assert.strictEqual(r.item.name, 'Tuskhelm of Joritz the Mighty');
+  assert.strictEqual(r.item.rarity, 'Unique');
+  assert.strictEqual(r.item.slot, 'helm');
+  assert.strictEqual(r.item.itemPower, 900);
+  assert.strictEqual(r.item.armor, 2004);
+  assert.deepStrictEqual(r.item.stats, { str: 319, life: 3230, cdr: 13.1 });
+  assert.ok(r.item.otherStats.some(o => /Fury Regeneration/i.test(o.text)), 'fury regen kept as tracked-only');
+  assert.ok(r.item.aspectText.includes('48%'), r.item.aspectText);
+  assert.ok(!/As he fought/i.test(r.item.aspectText), 'lore stays out of the power text');
+  assert.ok(/^Lore: As he fought/.test(r.item.notes || ''), 'lore kept in notes');
+  const sugg = P.suggestAspectMultipliers(r.item.aspectText);
+  assert.strictEqual(sugg.length, 1);
+  assert.strictEqual(sugg[0].value, 48);
+  assert.strictEqual(sugg[0].bucket, 'global');
+});
+
 test('OCR noise tolerance: bullet glyphs, range brackets and stray slot words', () => {
   const noisy = `Runic Gloves of Serration
 Ancestral Horadric

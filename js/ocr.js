@@ -147,26 +147,71 @@
     return canvas;
   }
 
+  function cleanText(text) {
+    return String(text || '')
+      .replace(/\r/g, '')
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   async function recognize(img, opts) {
     opts = opts || {};
     if (!img || !img.source) throw new Error('No image loaded.');
     const canvas = preprocessToCanvas(img, opts);
     const worker = await getWorker();
-    const psm = opts.psm || (opts.mode === 'sheet' ? '6' : '6');
+    const psm = opts.psm || '6';
     await worker.setParameters({ tessedit_pageseg_mode: String(psm) });
     const started = performance.now();
     const { data } = await worker.recognize(canvas);
     const elapsed = Math.round(performance.now() - started);
     return {
-      text: (data.text || '').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim(),
+      text: cleanText(data.text),
       confidence: data.confidence || 0,
       elapsedMs: elapsed,
       width: canvas.width, height: canvas.height,
     };
   }
 
+  /* Real screenshots have coloured text, icons and decorative fonts, and no single
+     preprocessing/layout pair wins every time. Run a few passes and let the caller pick the
+     read that parses into the most usable item. */
+  const GEAR_PASSES = [
+    { variant: 'soft', psm: '6', label: 'Standard' },
+    { variant: 'soft', psm: '11', label: 'Sparse' },
+    { variant: 'binary', psm: '11', label: 'High contrast' },
+  ];
+  const SHEET_PASSES = [
+    { variant: 'soft', psm: '6', label: 'Standard' },
+    { variant: 'soft', psm: '11', label: 'Sparse' },
+  ];
+
+  async function recognizePasses(img, opts) {
+    opts = opts || {};
+    if (!img || !img.source) throw new Error('No image loaded.');
+    const passes = opts.passes || (opts.mode === 'sheet' ? SHEET_PASSES : GEAR_PASSES);
+    const worker = await getWorker();
+    const out = [];
+    for (let i = 0; i < passes.length; i++) {
+      const p = passes[i];
+      if (opts.onPass) opts.onPass({ index: i, total: passes.length, label: p.label });
+      const canvas = preprocessToCanvas(img, { mode: opts.mode, variant: p.variant, crop: opts.crop });
+      await worker.setParameters({ tessedit_pageseg_mode: String(p.psm) });
+      const started = performance.now();
+      const { data } = await worker.recognize(canvas);
+      out.push({
+        variant: p.variant, psm: p.psm, label: p.label,
+        text: cleanText(data.text),
+        confidence: data.confidence || 0,
+        elapsedMs: Math.round(performance.now() - started),
+        width: canvas.width, height: canvas.height,
+      });
+    }
+    return out;
+  }
+
   function setProgressHandler(fn) { progressHandler = fn; }
   function isReady() { return ready; }
 
-  root.D4OCR = { fileToImage, preprocessToCanvas, recognize, setProgressHandler, isReady, getWorker };
+  root.D4OCR = { fileToImage, preprocessToCanvas, recognize, recognizePasses, setProgressHandler, isReady, getWorker };
 })(typeof window !== 'undefined' ? window : globalThis);

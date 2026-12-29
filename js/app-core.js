@@ -42,9 +42,9 @@
   let IMPORT = freshImport('gear');
   function freshImport(mode) {
     return {
-      mode: mode || 'gear', img: null, fileName: '', crop: { x: 0, y: 0, w: 1, h: 1 }, variant: 'soft',
+      mode: mode || 'gear', img: null, fileName: '', crop: { x: 0, y: 0, w: 1, h: 1 }, variant: 'soft', psm: '6',
       rawText: '', result: null, pendingItem: null, gearResult: null, pendingSheet: null,
-      ocrMeta: null, status: 'idle', progress: 0, statusText: '', error: '', message: '',
+      ocrMeta: null, ocrReads: null, readIndex: 0, status: 'idle', progress: 0, statusText: '', error: '', message: '',
     };
   }
 
