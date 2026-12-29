@@ -1,0 +1,490 @@
+[
+ {
+  "id": "berserker-s-crucible",
+  "name": "Berserker's Crucible",
+  "category": "5-piece set",
+  "class": "Barbarian",
+  "bonuses": {
+   "2": "Berserking's damage bonus is increased by +50% and it also grants +20% Cast Speed.",
+   "3": "Gain 30% Damage Reduction while Berserking.",
+   "5": "You gain stacking bonuses the longer you stay Berserking: 5 seconds - 200% Damage and 30% Fury Cost Reduction. 10 seconds - 10 Fury Per Second and 10% Cooldown Reduction. 20 seconds - Every 5 seconds, trigger a random Shout Skill. 60 seconds - 10% increased damage against Elites."
+  }
+ },
+ {
+  "id": "bul-kathos-pride",
+  "name": "Bul-Kathos' Pride",
+  "category": "5-piece set",
+  "class": "Barbarian",
+  "bonuses": {
+   "2": "Ancient Skills cost 50% reduced Fury, gain 50% increased Cooldown Reduction, and deal 50% increased damage.",
+   "3": "Summoning an Ancient grants 5% Damage Reduction for 10 seconds, up to 30%.",
+   "5": "When Summoning an Ancient, Summon 1 additional Ancient. Ancient Skills deal 200% increased damage."
+  }
+ },
+ {
+  "id": "sescheron-s-fury",
+  "name": "Sescheron's Fury",
+  "category": "5-piece set",
+  "class": "Barbarian",
+  "bonuses": {
+   "2": "While at or above 100 Fury, you become Colossal, losing 25% Cast Speed but gaining 20% Character and Skill Size and 80% increased damage.",
+   "3": "You gain an additional 10 Fury when hit and +40% Maximum Life.",
+   "5": "Your Maximum Fury is increased by 50. Colossal further increases Skill size to 50%, and damage to 500%."
+  }
+ },
+ {
+  "id": "arms-of-arreat",
+  "name": "Arms of Arreat",
+  "category": "5-piece set",
+  "class": "Barbarian",
+  "bonuses": {
+   "2": "Casting Skills that swapped weapons deal 100% increased damage and reduce your Weapon Mastery Cooldowns by 5 seconds.",
+   "3": "Swapping weapons grants 2 Resolve and a Barrier for 10% of your Maximum Life, up to 100%, for 6 seconds.",
+   "5": "Swapping weapons grants 50% increased damage for 6 seconds, stacking up to 150%, and also triggers an equipped Non-Ultimate Weapon Mastery Skill."
+  }
+ },
+ {
+  "id": "bloodletter-s-flow",
+  "name": "Bloodletter's Flow",
+  "category": "5-piece set",
+  "class": "Barbarian",
+  "bonuses": {
+   "2": "Your Bleeding effects last 80% longer and make enemies Vulnerable.",
+   "3": "Gain 30% Maximum Life and 500 Life on Hit.",
+   "5": "Casting a skill that applies Bleeding to enemies has 10% chance to Rupture them for 200% increased damage. Enemies take 200% increased Bleeding damage."
+  }
+ },
+ {
+  "id": "nafain-s-bestiary",
+  "name": "Nafain's Bestiary",
+  "category": "5-piece set",
+  "class": "Druid",
+  "bonuses": {
+   "2": "Summon a Bear Companion that attacks enemies for 1 damage and may cast Battle Roar increasing the damage of all Companions by 90% for 10 seconds. (5 second cooldown)",
+   "3": "30% of the damage you take is split between you and your Bear Companion. When you or your Bear Companion becomes Injured, your Bear Companion casts Debilitating Roar on enemies and fully heals.",
+   "5": "Gain 1 additional Bear and all other Companions of each type. Gain 250% increased Companion damage and all Companion Upgrades for free."
+  }
+ },
+ {
+  "id": "might-of-the-den-mother",
+  "name": "Might of the Den Mother",
+  "category": "5-piece set",
+  "class": "Druid",
+  "bonuses": {
+   "2": "Dealing damage in Werebear form grants 1 stack of Stoicism, (2 while Berserking) which increases your damage by 4%. Stacks up to 20 times and you lose a stack when taking direct damage.",
+   "3": "Increases your Damage Reduction while in Werebear form by 25% and an additional +10% while Berserking{/u].",
+   "5": "At 20 stacks of Stoicism, you explode in a feral Rampage until you fall below 15 stacks. While Rampaging, you grow larger allowing your Werebear Skills to deal 225% bonus damage. In addition, Rampaging allows you to move Unhindered through enemies Knocking them Down."
+  }
+ },
+ {
+  "id": "rush-of-the-red-wolf-moon",
+  "name": "Rush of the Red Wolf Moon",
+  "category": "5-piece set",
+  "class": "Druid",
+  "bonuses": {
+   "2": "While in Werewolf form, you periodically smell dread in enemies, marking them. Your Werewolf Skills deal 60% bonus damage. Attacking a marked enemy grants you 1 seconds of Blood Hunt, increasing your Movement Speed and Attack Speed by 20%. Killing a marked enemy instead grants 2 seconds.",
+   "3": "Gain 20% Damage Reduction while in Werewolf form. You heal for 70% of any damage taken over 3 seconds.",
+   "5": "When Blood Hunt exceeds 20 seconds, you explode in a Feral Rage for 10 seconds, increasing your Movement Speed and Cast Speed by 25% and allowing all of your Werewolf Skills to dash you towards your target and dealing 250% bonus damage. Killing enemies extends the duration of Feral Rage by 1 second."
+  }
+ },
+ {
+  "id": "song-of-the-old-mountain",
+  "name": "Song of the Old Mountain",
+  "category": "5-piece set",
+  "class": "Druid",
+  "bonuses": {
+   "2": "Your Earth Skills Fossilize enemies, reducing their movement speed by 15% and increasing the damage they take from you by 20% for 4 seconds. Enemies become Fossilized at 3 stacks, Petrifying them for 5 seconds. Petrified enemies are Stunned and take 100% bonus Critical Strike Damage.",
+   "3": "Fossilizing enemies grants 30% Damage Reduction for 15 seconds.",
+   "5": "Petrified enemies absorb your damage dealt and will explode for 300% of the amount absorbed when Petrify expires or if the absorbed damage exceeds the target's remaining Life."
+  }
+ },
+ {
+  "id": "storm-shepherd-s-call",
+  "name": "Storm Shepherd's Call",
+  "category": "5-piece set",
+  "class": "Druid",
+  "bonuses": {
+   "2": "Storm Skills deal 60% increased damage and have a 20% chance to Double Cast and a 5% chance to Triple Cast.",
+   "3": "Gain Cyclone Armor for free. Cyclone Armor grants 30% Damage Reduction and triggers when Close enemies damage you. This effect can only happen once every 10 seconds, affected by Cooldown Reduction.",
+   "5": "Your Storm Skills deal 2.5% increased damage per Spirit when cast, up to 500%"
+  }
+ },
+ {
+  "id": "peace-of-the-black-shroud",
+  "name": "Peace of the Black Shroud",
+  "category": "5-piece set",
+  "class": "Necromancer",
+  "bonuses": {
+   "2": "Your Darkness Skills deal 90% of their damage as additional Corrupting or Frostbite damage over 10 seconds.",
+   "3": "You gain 30% Damage Reduction for 5 seconds whenever you deal damage over time to an enemy.",
+   "5": "You deal 200% increased Shadow and Cold damage. Enemies who are Corrupted or Frostbitten for more than their remaining life are permanently Vulnerable, Weakened, Slowed by 85%, take 50% increased damage from you, and are Feared every 5 seconds."
+  }
+ },
+ {
+  "id": "radament-s-desecration",
+  "name": "Radament's Desecration",
+  "category": "5-piece set",
+  "class": "Necromancer",
+  "bonuses": {
+   "2": "Forming or consuming a Corpse reduces the Essence costs and Cooldowns of your Profane and Macabre Skills by 25% and increases their damage by 70% for 6 seconds. Casting a base Ultimate Skill forms 10 Corpses over its duration.",
+   "3": "When you form or consume a Corpse you gain 30% Damage Reduction for 6 seconds. Enemies Close to your Corpses are inflicted with Decrepify and Iron Maiden.",
+   "5": "Your Profane and Macabre Skills deal 250% increased damage. Your Ultimate Skills are also Profane or Macabre Skills."
+  }
+ },
+ {
+  "id": "rathma-s-waking-touch",
+  "name": "Rathma's Waking Touch",
+  "category": "5-piece set",
+  "class": "Necromancer",
+  "bonuses": {
+   "2": "Gain 60% increased Summoning damage. Each time your Minions deal direct damage, reduce the Cooldown of Army of the Dead by 0.25 seconds.",
+   "3": "35% of the damage you take is redirected to your Minions.",
+   "5": "Gain 200% Summoning damage. While Army of the Dead is active, your Minions are larger, have 100% increased Life, and gain +25% Attack Speed."
+  }
+ },
+ {
+  "id": "art-of-the-bone-weaver",
+  "name": "Art of the Bone Weaver",
+  "category": "5-piece set",
+  "class": "Necromancer",
+  "bonuses": {
+   "2": "After spending 100 Essence on Bone Skills you gain Quintessence for 15 seconds. Quintessence increases your Critical Strike Chance by +10% and your Critical Strike Damage by 50%.",
+   "3": "Quintessence also grants 30% Damage Reduction.",
+   "5": "Whenever you gain Quintessence you spray out 12 piercing bone shards in all directions, dealing 5 damage each, generating 3 Essence per enemy hit, and causing enemies hit to take 200% increased damage from your Bone Skills."
+  }
+ },
+ {
+  "id": "word-of-the-blood-binder",
+  "name": "Word of the Blood Binder",
+  "category": "5-piece set",
+  "class": "Necromancer",
+  "bonuses": {
+   "2": "Your Blood Skills Fortify you for 5% of your Maximum Life on cast and deal 60% increased damage while Fortify is actively healing you.",
+   "3": "Every percentage of Fortified Life you gain also increases your Maximum Life by an equal percentage for 20 seconds, up to 50%.",
+   "5": "Your Basic, Core, and Ultimate Blood Skills drain 3% of your Maximum Life on Cast to trigger twice. Your Blood Skills deal 100% increased damage."
+  }
+ },
+ {
+  "id": "nilfur-s-narrow-eye",
+  "name": "Nilfur's Narrow Eye",
+  "category": "5-piece set",
+  "class": "Rogue",
+  "bonuses": {
+   "2": "When you Cast a Marksman Basic Skill, you gain a stack of Vengeance, which grants +3% increased Movement Speed and 15% increased damage for your Marksman Skills. Vengeance stacks up to 5 times and loses 1 stack every 8 seconds.",
+   "3": "While you have Vengeance, you gain 1 Dark Shroud shadow every 2 seconds, 30% Damage Reduction whenever you have at least 1 shadow, and Knockback Close enemies when you lose a shadow.",
+   "5": "While you have Vengeance, your Marksman Skills deal 200% increased damage and you trigger the last Marksman Basic Skill you used 3 times whenever you Cast a Marksman Skill at a targeted enemy."
+  }
+ },
+ {
+  "id": "legacy-of-the-sightless",
+  "name": "Legacy of the Sightless",
+  "category": "5-piece set",
+  "class": "Rogue",
+  "bonuses": {
+   "2": "Entering Stealth reduces any of your Ultimate Skills' active Cooldowns by 6 seconds and breaking Stealth grants 60% increased damage for 6 seconds.",
+   "3": "Using an Ultimate Skill resets Concealment's Cooldown. Concealment gains all Upgrades for free and also grants 60% Damage Reduction while active and then 30% for 6 seconds after.",
+   "5": "Gain a permanent Shadow Clone, which can now also Cast Death Trap and Rain of Arrows. Breaking Stealth now grants an additional 250% increased damage."
+  }
+ },
+ {
+  "id": "applied-alchemy",
+  "name": "Applied Alchemy",
+  "category": "5-piece set",
+  "class": "Rogue",
+  "bonuses": {
+   "2": "Your Grenade and Trap Skills deal 60% increased damage. Casting a Grenade or Trap Skill reduces the active Cooldown of your Grenade and Trap Skills by 1 second.",
+   "3": "Gain 5% Damage Reduction for every Grenade or Trap Skill Casted within the last 12 seconds, up to 30%.",
+   "5": "Casting a Grenade or Trap Skill triggers a cluster of exploding Stun Grenades that deal 2 total Physical damage and Stun enemies for 1.00 second. Enemies hit by Stun Grenades take 250% increased damage from your Grenade and Trap Skills for 6 seconds."
+  }
+ },
+ {
+  "id": "spellbound-steel",
+  "name": "Spellbound Steel",
+  "category": "5-piece set",
+  "class": "Rogue",
+  "bonuses": {
+   "2": "Lucky Hit: Imbued Skills have up to a 50% chance to activate Inner Sight. While Inner Sight is active, Imbueable Skills are Shadow Imbued by default. Imbued Skills deal 60% increased damage.",
+   "3": "Your Maximum Life is increased by +40% and you heal for 10% of your Maximum Life every 1 second.",
+   "5": "Your Imbuements gain all Upgrades for free, their potency is increased by 200%, and grant +50% Lucky Hit Chance while active. While Inner Sight is active, your Imbueable Skills apply all Imbuements."
+  }
+ },
+ {
+  "id": "way-of-the-blurring-blade",
+  "name": "Way of the Blurring Blade",
+  "category": "5-piece set",
+  "class": "Rogue",
+  "bonuses": {
+   "2": "Cutthroat Skills deal 60% increased damage. Stabbing an enemy in the back with a Cutthroat Skill deals 10% increased Critical Strike Damage.",
+   "3": "Casting an Agility Skill grants you 30% Damage Reduction for 8 seconds and Slows Nearby enemy Small Missiles by 80% for 4 seconds.",
+   "5": "After stabbing an enemy in the back or Critically Striking an enemy, your senses heighten, allowing all your Cutthroat hits to count as backstabs and granting 40% increased Cast Speed and 250% increased damage for 4 seconds. Cutthroat Skill backstabs have a 10% chance to make your next Agility Skill free to Cast, up to a maximum of 3."
+  }
+ },
+ {
+  "id": "breath-of-the-frozen-sea",
+  "name": "Breath of the Frozen Sea",
+  "category": "5-piece set",
+  "class": "Sorcerer",
+  "bonuses": {
+   "2": "Frost Skills deal 70% of their direct damage as bonus Frostbite over 12 seconds.",
+   "3": "You cannot be Chilled or Frozen. Your Maximum Life and Barrier generation is increased by 30%.",
+   "5": "Frost Skill damage is increased by 200% and Mana Costs are reduced by 30%. Attempting to Freeze enemies consumes all Frostbite on them, dealing its remaining damage instantly."
+  }
+ },
+ {
+  "id": "cain-s-wild-lightning",
+  "name": "Cain's Wild Lightning",
+  "category": "5-piece set",
+  "class": "Sorcerer",
+  "bonuses": {
+   "2": "Shock Skills gain Wild Strikes, increasing their damage by a random amount between 1% and 125%.",
+   "3": "When Wild Strikes grants its maximum damage bonus, trigger a Lightning Bolt that repeats the damage and Stuns enemies for 1 second.",
+   "5": "Wild Strike's maximum damage bonus is increased to 750%, and now rolls its bonus an additional time, using the higher result. If it rolls maximum, trigger 2 Lightning Bolts."
+  }
+ },
+ {
+  "id": "tal-rasha-s-threefold-way",
+  "name": "Tal Rasha's Threefold Way",
+  "category": "5-piece set",
+  "class": "Sorcerer",
+  "bonuses": {
+   "2": "Once per Cast, damaging enemies draws on Tal Rasha's power, triggering a Mastery Skill, each element has a 6 second Cooldown: Frost Skills trigger Blizzard, Pyromancy Skills trigger Meteor, Shock Skills trigger Ball Lightning",
+   "3": "Casts and damage grant 30% All Resistances per element for 12 seconds.",
+   "5": "Tal Rasha's power now unleashes all Mastery Skills and grants a different element 100% increased damage for 12 seconds, stacking up to 2 times."
+  }
+ },
+ {
+  "id": "tiraj-s-uncanny-insight",
+  "name": "Tiraj's Uncanny Insight",
+  "category": "5-piece set",
+  "class": "Sorcerer",
+  "bonuses": {
+   "2": "Your Conjuration Skills deal 60% increased damage, gain all Upgrades for free, and Weaken enemies for 3 seconds.",
+   "3": "Casting Conjurations grants you +5% Damage Reduction for 5 seconds, to a max of +30%. Casts stack but do not refresh duration.",
+   "5": "Gain the Enchantment effect of each equipped Conjuration Skill and they deal 200% increased damage."
+  }
+ },
+ {
+  "id": "habacalva-s-cauldron",
+  "name": "Habacalva's Cauldron",
+  "category": "5-piece set",
+  "class": "Sorcerer",
+  "bonuses": {
+   "2": "Casting a Pyromancy Skill generates Heat, increasing your Pyromancy damage by 7%, stacking up to 15 times. Lose 2 Heat every second if you have not gained any in the last 3 seconds.",
+   "3": "Heat now grants 100 Life on Hit and 2% Damage Reduction while Healthy.",
+   "5": "You Overheat at maximum Heat, granting you 50 Mana Regeneration and making your Pyromancy Skills deal 200% increased damage, and have a 20% chance to inflict area damage."
+  }
+ },
+ {
+  "id": "bliss-of-the-multitude",
+  "name": "Bliss of the Multitude",
+  "category": "5-piece set",
+  "class": "Spiritborn",
+  "bonuses": {
+   "2": "While you have an Ultimate Skill active, your Skills gain that Ultimate's Spirit type. Your Skills deal 15% increased damage per Spirit type they have.",
+   "3": "Casting a Skill grants you 70% Resistance to its Spirit's primary damage type and gain the Passive effect of that Spirit's Incarnate Skill for 10 seconds.",
+   "5": "Casting a Skill has a 5% chance to invoke the Ultimate Spirit of that Skill's type and increase your damage from that Spirit by 40% for 10 seconds."
+  }
+ },
+ {
+  "id": "rezoka-s-rage",
+  "name": "Rezoka's Rage",
+  "category": "5-piece set",
+  "class": "Spiritborn",
+  "bonuses": {
+   "2": "Dealing direct damage to enemies 65 times grants Prowess for 5 seconds, stacking up to 5 times, but does not refresh at 5 stacks. Jaguar Skills gain +5% Cast Speed and 10% Critical Strike Damage per stack.",
+   "3": "Gain 5% Dodge Chance and 5% Damage Reduction per stack of Prowess.",
+   "5": "Prowess now lasts 8 seconds, can be refreshed, and its bonuses are increased by 25%. While you have 5 stacks of Prowess, your Ferocity is overfilled by 2 and your Jaguar Skills deal 25% increased damage per Ferocity you have."
+  }
+ },
+ {
+  "id": "balazan-s-bite",
+  "name": "Balazan's Bite",
+  "category": "5-piece set",
+  "class": "Spiritborn",
+  "bonuses": {
+   "2": "Your Poisoning effects last 80% longer and Weaken enemies.",
+   "3": "Gain +40% Maximum Life. Dealing Poisoning damage has a 10% chance to Heal you for 5% of your Maximum Life.",
+   "5": "Every 6 seconds, a Non-Boss enemy who you Poisoned for more than their remaining Life is killed instantly and unleashes Scourge. Scourge increases your Poison damage by 250% for 10 seconds."
+  }
+ },
+ {
+  "id": "wumba-s-embrace",
+  "name": "Wumba's Embrace",
+  "category": "5-piece set",
+  "class": "Spiritborn",
+  "bonuses": {
+   "2": "Gain 10,000 Thorns. Gain 60% increased Thorns. Blocking an attack has a 20% chance to pulse your Thorns around you. This damage counts as a Gorilla Skill.",
+   "3": "Gain 30% Block Chance and 25% Damage Reduction.",
+   "5": "Your Gorilla Skills deal 150% increased damage. Gain the Gorilla Primary Spirit Hall bonus for free with +250% potency."
+  }
+ },
+ {
+  "id": "kwatli-s-grace",
+  "name": "Kwatli's Grace",
+  "category": "5-piece set",
+  "class": "Spiritborn",
+  "bonuses": {
+   "2": "Moving 15 meters increases your Eagle Skill damage by 50% for 8 seconds and reduces your Eagle Skills' active Cooldowns by 2 seconds.",
+   "3": "Gain 30% Damage Reduction while moving and for 1.5 seconds after.",
+   "5": "Gain 35% Movement Speed. Your Eagle Skills deal 225% increased damage while moving and for 1.5 seconds after."
+  }
+ },
+ {
+  "id": "light-s-epiphany",
+  "name": "Light's Epiphany",
+  "category": "5-piece set",
+  "class": "Paladin",
+  "bonuses": {
+   "2": "Disciple Skills reduce the Cooldown of Arbiter of Justice by 0.1 seconds when they deal damage, or by 0.5 seconds if they have a Cooldown.",
+   "3": "While in Arbiter, gain 45% increased Maximum Life and 10% increased Movement Speed",
+   "5": "When you Cast Arbiter of Justice, unleash all Ultimates, triggering Heaven's Fury and Fortress and replacing Arbiter of Justice with Zenith for 10 seconds. Gain 500% increased damage with Disciple Skills for the duration of Arbiter of Justice. All Ultimates are also Disciple Skills."
+  }
+ },
+ {
+  "id": "heaven-s-radiant-fire",
+  "name": "Heaven's Radiant Fire",
+  "category": "5-piece set",
+  "class": "Paladin",
+  "bonuses": {
+   "2": "Judgement now spreads to targets that don't have it and Judging enemies grants Judgement Day, increasing your damage by 12.5% for 10 seconds, up to 5 times.",
+   "3": "You gain 30% Damage Reduction and Heal for 2.5% of your Maximum Life every second while affected by Judgement Day.",
+   "5": "Judgement Day's damage bonus is increased to 25% and its maximum number of stacks is increased to 20. Judging a Boss grants 5 stacks of Judgement Day."
+  }
+ },
+ {
+  "id": "cathan-s-iron-conviction",
+  "name": "Cathan's Iron Conviction",
+  "category": "5-piece set",
+  "class": "Paladin",
+  "bonuses": {
+   "2": "Gain 40% Aura Potency.",
+   "3": "You gain 30% Damage Reduction. Your Auras Skills gain all of their Variants and Upgrades. Your Auras Skills actives no longer take Faith to Cast.",
+   "5": "You deal 80% increased damage. Gain Conviction Aura, increasing the damage Nearby enemies take from all sources by 0.5% per Skill Rank you have in all your Aura Skills."
+  }
+ },
+ {
+  "id": "cathan-s-dauntless-faith",
+  "name": "Cathan's Dauntless Faith",
+  "category": "5-piece set",
+  "class": "Paladin",
+  "bonuses": {
+   "2": "Casting Zealot Skills grants Do or Die on hit, increasing your Critical Strike damage by 3.0% and Cast Speed by +0.4% for 2 seconds, stacking up to 25 times.",
+   "3": "Do or Die automatically triggers Rally every 6 seconds while at maximum stacks. Rally additionally grants 30% increased Damage Reduction.",
+   "5": "Zealot Skills deal 200% increased damage. Every 5 Stacks of Do or Die stores a Zealot Afterimage. Moving periodically spawns your stored Afterimages."
+  }
+ },
+ {
+  "id": "cathan-s-righteous-will",
+  "name": "Cathan's Righteous Will",
+  "category": "5-piece set",
+  "class": "Paladin",
+  "bonuses": {
+   "2": "Enemies cower before you, becoming Feared and Immobilized for 0.5 seconds when they first see you or when you Block them.",
+   "3": "You reflect Stun and Knockback effects. Your Minimum Resolve is increased by 2 and Maximum Resolve is increased by 2 and you gain +10% Damage Reduction for each Minimum Resolve you have.",
+   "5": "When you try to Crowd Control a worthy enemy, one that can't be Crowd Controlled, you rise to the occasion gaining 500% increased damage for 20 seconds."
+  }
+ },
+ {
+  "id": "fulcrum-of-mefis",
+  "name": "Fulcrum of Mefis",
+  "category": "5-piece set",
+  "class": "Warlock",
+  "bonuses": {
+   "2": "Gain Sadism for 20 seconds as your demons take damage or die, increasing the damage your demons take by 2% per stack. You deal up to 200% more damage to enemies based on how much damage they have done to your demons.",
+   "3": "Sadism sends 2% of the damage you take to each of your demons. Sadism additionally increases enemy aggression towards your demons.",
+   "5": "Sadism increases your Demonology Skill damage by 2% per stack. Killing enemies while at max Sadism has a 25% chance to twist them into one of your equipped Lesser Demon Summons."
+  }
+ },
+ {
+  "id": "flesh-of-abaddon",
+  "name": "Flesh of Abaddon",
+  "category": "5-piece set",
+  "class": "Warlock",
+  "bonuses": {
+   "2": "While in Demonform quickly gain Infernal Hunger stacks, each increasing the damage you take by 0.5%. Killing enemies and Demons or hitting Elites converts Infernal Hunger stacks into Demonic Strength, each granting 2% increased Damage for 20 seconds.",
+   "3": "Demonform increases your Maximum Life by 20%, each stack of Demonic Strength grants 0.55% additional Maximum Life.",
+   "5": "Demonic Strength's bonuses are increased by 150% and now persist after you leave Demonform. While you have Volatility, your Hellfire Skill damage is increased by 66% and you gain Infernal Hunger twice as fast."
+  }
+ },
+ {
+  "id": "rite-of-the-nameless",
+  "name": "Rite of the Nameless",
+  "category": "5-piece set",
+  "class": "Warlock",
+  "bonuses": {
+   "2": "Casting a Sigil Skill begins a Ritual for 60 seconds that grants 100% damage which intensifies up to 200% as the Ritual nears its end. Completing Sigils progresses the Ritual by 6 seconds and when the timer ends your next Sigil Skill unleashes the Power Within, making your Occult Skills free to cast for 6 seconds.",
+   "3": "The Ritual grants 20% Damage Reduction that intensifies with the Ritual up to 40%.",
+   "5": "Casting a Sigil Skill now creates all Base Sigil Skills at once. You deal 200% increased damage to enemies in Base Sigil Skills, doubled while the Power Within is unleashed."
+  }
+ },
+ {
+  "id": "shadow-of-harash",
+  "name": "Shadow of Harash",
+  "category": "5-piece set",
+  "class": "Warlock",
+  "bonuses": {
+   "2": "Enemies within Shadowform areas are Dominated for up to 7.0 seconds, preventing them from acting and causing them to move where you target with Recast Skills.",
+   "3": "Shadowform reduces damage taken by 25% and leaves Sigil of Subversion shadow trails behind you while moving.",
+   "5": "Your Abyss Skill damage is increased by 350% while you have Shadowform but each cast consumes 1 stack. Dominated enemies and Staggered Bosses take an additional 100% damage."
+  }
+ },
+ {
+  "id": "chains-of-horazon",
+  "name": "Chains of Horazon",
+  "category": "5-piece set",
+  "class": "Warlock",
+  "bonuses": {
+   "2": "Gain a bonus per active Soul Shard demon: Ae'grom: 10% increased Damage per active Greater Demon Summon, Abodian: +25% increased Movement Speed and Attack Speed, Laalish: Attacks Execute enemies, Valloch: 50% increased Dominance Generation",
+   "3": "Gain 8.5% Damage Reduction for each active Soul Shard demon.",
+   "5": "Gain all Soul Shard demons and deal 200% increased Damage for 20 seconds after casting a Soul Shard Skill. All Soul Shard Skill costs are reduced by 35%."
+  }
+ },
+ {
+  "id": "survival",
+  "name": "Survival",
+  "category": "3-piece set",
+  "class": "All Classes",
+  "bonuses": {
+   "2": "Armor +1,000, All Resistances +100",
+   "3": "+200 All Stats"
+  }
+ },
+ {
+  "id": "mastery",
+  "name": "Mastery",
+  "category": "2-piece set",
+  "class": "All Classes",
+  "bonuses": {
+   "2": "+2 to All Skills"
+  }
+ },
+ {
+  "id": "practiced-technique",
+  "name": "Practiced Technique",
+  "category": "3-piece set",
+  "class": "All Classes",
+  "bonuses": {
+   "2": "+5% Attack Speed, +15% Movement Speed",
+   "3": "+25% Gold Find, +50% Bonus Kill Experience (+5% at level 70)"
+  }
+ },
+ {
+  "id": "dark-pact",
+  "name": "Dark Pact",
+  "category": "3-piece set",
+  "class": "All Classes",
+  "bonuses": {
+   "2": "Lucky Hit: Up to a 40% chance to deal 1,500 Cold damage Lucky Hit: Up to a 40% chance to deal 1,500 Fire damage Lucky Hit: Up to a 40% chance to deal 1,500 Lightning damage"
+  }
+ },
+ {
+  "id": "slaughter",
+  "name": "Slaughter",
+  "category": "3-piece set",
+  "class": "All Classes",
+  "bonuses": {
+   "2": "+5% Damage Reduction, x10% Damage",
+   "3": "+10% Damage Reduction from Elites, x15% Damage to Elites"
+  }
+ }
+]

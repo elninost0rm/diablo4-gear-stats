@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Diablo IV Gear & Stats — a personal Season 16 build tracker with screenshot OCR, gear comparison and upgrade ranking.">
+  <title>Diablo IV Gear &amp; Stats — Season 16</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23140d0b'/%3E%3Cpath d='M32 8l18 9v15c0 12-8 20-18 24-10-4-18-12-18-24V17z' fill='none' stroke='%23e0a34d' stroke-width='4'/%3E%3Cpath d='M32 19v26M24 27h16' stroke='%23c43b2e' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="38" height="38"><path d="M32 6l20 10v17c0 13-9 22-20 26C21 55 12 46 12 33V16z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M32 18v28M23 28h18" stroke="currentColor" stroke-width="4"/></svg>
+        </div>
+        <div>
+          <div class="brand-kicker">Diablo IV</div>
+          <div class="brand-title">Gear &amp; Stats</div>
+        </div>
+      </div>
+      <div class="season-chip" title="Season 16 began December 1, 2026 with patch 3.3.0. Patch 3.3.1 followed on December 15, 2026.">
+        <span class="season-dot"></span>
+        <span><strong>Season 16</strong> · Season of Tyrael's Gambit</span>
+        <span class="patch-pill">Patch 3.3.x</span>
+      </div>
+      <div class="top-metrics" aria-label="Build at a glance">
+        <div class="top-metric"><span>Relative DPS</span><strong id="topDps">—</strong></div>
+        <div class="top-metric"><span>Avg. EHP</span><strong id="topEhp">—</strong></div>
+        <div class="top-metric"><span>Life</span><strong id="topLife">—</strong></div>
+        <div class="top-metric top-class"><span>Class</span><strong id="topClass">—</strong></div>
+      </div>
+    </header>
+
+    <nav class="tabs" id="mainNav" aria-label="Dashboard sections">
+      <button class="tab" data-tab="overview" type="button"><span class="tab-ic" data-ic="overview"></span>Overview</button>
+      <button class="tab" data-tab="gear" type="button"><span class="tab-ic" data-ic="gear"></span>Gear</button>
+      <button class="tab" data-tab="build" type="button"><span class="tab-ic" data-ic="build"></span>Build &amp; Stats</button>
+      <button class="tab" data-tab="import" type="button"><span class="tab-ic" data-ic="import"></span>Import Studio<span class="tab-pip" id="importPip" hidden></span></button>
+      <button class="tab" data-tab="lab" type="button"><span class="tab-ic" data-ic="lab"></span>Upgrade Lab<span class="tab-badge" id="bagCount">0</span></button>
+      <button class="tab" data-tab="reference" type="button"><span class="tab-ic" data-ic="reference"></span>Season 16 Reference</button>
+    </nav>
+
+    <main id="view" class="view" tabindex="-1"></main>
+
+    <footer class="site-footer">
+      <span>Personal, offline-friendly build tracker. Not affiliated with Blizzard Entertainment.</span>
+      <span>DPS &amp; EHP are relative estimates with transparent assumptions — see <button class="link-btn" type="button" data-goto="reference">Formulas &amp; sources</button>.</span>
+    </footer>
+  </div>
+
+  <div id="toastRoot" class="toast-root" aria-live="polite"></div>
+  <input type="file" id="jsonImportInput" accept="application/json,.json" hidden>
+
+  <!-- Self-hosted OCR engine (Tesseract.js 6.0.1, Apache-2.0; core 6.0.0; tessdata_fast eng) -->
+  <script src="vendor/tesseract/tesseract.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/ocr.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/app-core.js"></script>
+  <script src="js/app-overview.js"></script>
+  <script src="js/app-gear.js"></script>
+  <script src="js/app-build.js"></script>
+  <script src="js/app-import.js"></script>
+  <script src="js/app-lab.js"></script>
+  <script src="js/app-reference.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
