@@ -126,6 +126,42 @@
     '</section>';
   }
 
+  function setupCard(S, d) {
+    const slots = DATA.slots;
+    const gearCount = Object.keys(S.gear || {}).length;
+    const tal = d.talisman;
+    const cal = S.calibration;
+    const steps = [
+      { label: 'Talisman', done: tal.used > 0 && !tal.over, detail: tal.used ? tal.used + ' of ' + tal.slots + ' charm slots used' : 'No charms set' },
+      { label: 'Gear', done: gearCount === slots.length, detail: gearCount + ' of ' + slots.length + ' slots filled' },
+      { label: 'Stats sheet', done: !!cal, detail: cal ? (cal.at ? 'Applied ' + new Date(cal.at).toLocaleDateString() : 'Applied') : 'Not applied yet' },
+    ];
+    const doneCount = steps.filter(s => s.done).length;
+    const issues = [];
+    if (!cal) {
+      issues.push({ tone: 'todo', text: 'Apply your stats sheet after gear and Talisman to calibrate the non-gear baseline.' });
+    } else {
+      if (!cal.gearSlots) issues.push({ tone: 'warn', text: 'The sheet was applied with no gear entered. Re-apply it now that your gear is in, or totals will double-count.' });
+      const newlyFilled = (cal.emptySlots || []).filter(id => S.gear[id]);
+      if (newlyFilled.length) issues.push({ tone: 'warn', text: 'Gear was added to slots that were empty when the sheet was applied: ' + newlyFilled.map(id => A.slotLabel(id)).join(', ') + '. If those pieces were already equipped in game at that time, re-apply the sheet; if they are new, ignore this.' });
+      if (cal.weaponDps != null && E.num(d.gear.weaponDps) > 0 && Math.abs(cal.weaponDps - E.num(d.gear.weaponDps)) / Math.max(1, cal.weaponDps) > 0.02) {
+        issues.push({ tone: 'info', text: 'Sheet weapon damage was ' + E.fmtInt(cal.weaponDps) + ' but your equipped weapon shows ' + E.fmtInt(d.gear.weaponDps) + '. The sheet row is ignored — check the weapon if that looks wrong.' });
+      }
+    }
+    const negative = E.ZERO_STATS.filter(k => E.num(S.baseline[k]) < -0.001);
+    if (negative.length) issues.push({ tone: 'warn', text: 'Negative baseline for ' + negative.map(k => A.itemStatLabel(k, d.class)).join(', ') + ' — gear + Talisman exceed the sheet totals. Check those items or re-apply the sheet.' });
+    if (tal.over) issues.push({ tone: 'warn', text: 'Talisman is over its seal cap (' + tal.used + '/' + tal.slots + '). Bonuses are still modeled — remove charms or use a bigger seal.' });
+    if (!tal.used) issues.push({ tone: 'info', text: 'No Talisman charms set. If you have charms in game, set them before calibrating.' });
+
+    return '<section class="card setup-card"><div class="section-head"><div><div class="eyebrow">Setup</div><h2>Build checklist</h2></div><span class="pill ghost">' + doneCount + ' of ' + steps.length + ' ready</span></div>' +
+      '<div class="setup-steps">' + steps.map(s => '<div class="setup-step ' + (s.done ? 'done' : 'todo') + '"><span class="setup-mark" aria-hidden="true">' + (s.done ? '✓' : '·') + '</span><div class="setup-text"><strong>' + esc(s.label) + '</strong><span class="muted small">' + esc(s.detail) + '</span></div></div>').join('') + '</div>' +
+      '<div class="setup-issues"><div class="eyebrow">Consistency checks</div>' +
+        (issues.length
+          ? issues.map(i => '<div class="setup-issue ' + i.tone + '"><span class="setup-issue-dot" aria-hidden="true"></span><span>' + esc(i.text) + '</span></div>').join('')
+          : '<div class="setup-issue ok"><span class="setup-issue-dot" aria-hidden="true"></span><span>No consistency problems found. Totals are sheet + gear + Talisman and every comparison uses the same baseline.</span></div>') +
+      '</div></section>';
+  }
+
   function renderBuild() {
     const S = A.state, d = A.derived(), cls = d.class;
     const mainOffense = ['weaponDps', 'attackSpeed', 'mainStat', 'critChance', 'critDamage', 'vulnerableDamage', 'overpowerChance', 'overpowerDamage', 'allDamage'];
@@ -136,6 +172,8 @@
     A.$('#view').innerHTML =
       '<div class="page-head"><div><div class="eyebrow">Character sheet &amp; systems</div><h1>Build &amp; Stats</h1><p class="page-sub">Enter what you know. Editing a total rewrites only the non-gear baseline for that stat, so later gear swaps keep flowing through correctly.</p></div>' +
         '<div class="page-actions"><button class="btn" type="button" data-goto="import">Import stats sheet</button></div></div>' +
+
+      setupCard(S, d) +
 
       '<section class="card"><div class="section-head"><div><div class="eyebrow">Identity</div><h2>Build setup</h2></div></div>' +
         '<div class="form-grid">' +

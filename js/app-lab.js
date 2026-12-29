@@ -94,7 +94,9 @@
   function comparePaneHtml(S, c, row, cls) {
     const res = row.result;
     const eqItem = res.equipped;
-    const eqStats = A.comparableStats(eqItem, cls), caStats = A.comparableStats(c, cls);
+    // Use the items as they were actually compared (masterwork scaling may apply).
+    const eqStats = A.comparableStats(res.display && res.display.equipped || eqItem, cls);
+    const caStats = A.comparableStats(res.display && res.display.candidate || c, cls);
     const keySet = new Set([...Object.keys(eqStats), ...Object.keys(caStats)]);
     const keys = Array.from(keySet).sort((a, b) => {
       const ia = DIFF_ORDER.indexOf(a), ib = DIFF_ORDER.indexOf(b);
@@ -117,6 +119,9 @@
     return '<div class="compare-head"><div><div class="eyebrow">Live comparison · ' + esc(res.slotName) + '</div><h2>' + esc(c.name || 'Candidate') + '</h2><div class="compare-tags">' + A.rarityPill(c.rarity) + verdictBadge(res) + '<span class="pill ghost">vs ' + esc(eqItem ? eqItem.name : 'Empty slot') + '</span></div></div>' +
         '<div class="compare-actions"><button class="btn btn-small" type="button" data-lab-editor-toggle>' + (A.LAB.editing ? 'Close editor' : 'Edit candidate') + '</button><button class="btn btn-primary" type="button" data-lab-equip="' + escAttr(c.id) + '"' + (res.invalid ? ' disabled' : '') + '>' + (res.invalid ? 'Cannot equip' : 'Equip candidate') + '</button></div></div>' +
       (res.invalid ? '<div class="alert alert-error"><strong>Slot conflict:</strong> ' + esc(res.conflict) + ' Change the compare slot or free the conflicting slot first.</div>' : '') +
+      (res.mwBasis === 'equal' && Math.abs(res.mwFactor - 1) > 1e-6
+        ? '<div class="assumption-note">Candidate stats scaled ×' + res.mwFactor.toFixed(2) + ' to match the equipped item\'s masterwork. Tempers are excluded from both items.</div>'
+        : (res.mwBasis === 'base' ? '<div class="assumption-note">Both items are compared without masterwork. Tempers are excluded from both items.</div>' : '')) +
       (A.LAB.editing ? editorHtml(c, cls) : '') +
       '<div class="cmp-kpi-grid">' +
         kpiCard('Relative DPS', res.current.dps, res.dps, res.dpsPct, v => E.fmt(v)) +
@@ -168,10 +173,17 @@
       ? ranked.all.map(row => candidateItemHtml(row, S, cls)).join('')
       : '<div class="empty-inline"><p class="muted">Your bag is empty. Import a tooltip screenshot or add a manual candidate to start comparing.</p><div class="empty-actions"><button class="btn btn-primary btn-small" type="button" data-goto="import">Import screenshot</button><button class="btn btn-small" type="button" data-lab-add-manual>Add manual candidate</button></div></div>';
 
+    const mwBasis = (S.model && S.model.mwBasis) || 'equal';
+    const basisBar = '<div class="lab-basis"><label class="field inline-field"><span>Masterwork comparison</span><select data-lab-mw>' +
+      '<option value="equal"' + (mwBasis === 'equal' ? ' selected' : '') + '>Match the equipped item (equal investment)</option>' +
+      '<option value="base"' + (mwBasis === 'base' ? ' selected' : '') + '>Base items (ignore masterwork)</option>' +
+      '<option value="entered"' + (mwBasis === 'entered' ? ' selected' : '') + '>As entered</option>' +
+      '</select></label><span class="muted small">Tempers are always excluded. Masterwork is estimated at 5% per rank.</span></div>';
+
     A.$('#view').innerHTML =
       '<div class="page-head"><div><div class="eyebrow">Candidate gear · live what-if</div><h1>Upgrade Lab</h1><p class="page-sub">Every candidate in your bag is scored against your current build. Select one to see exactly what changes — or how much stronger your damage or survivability would be.</p></div>' +
         '<div class="page-actions"><button class="btn" type="button" data-lab-add-manual>+ Manual candidate</button><button class="btn btn-primary" type="button" data-goto="import">Import candidate</button></div></div>' +
-      strip +
+      basisBar + strip +
       '<div class="lab-layout">' +
         '<aside class="card lab-bag"><div class="section-head tight"><div><div class="eyebrow">Bag</div><h2>' + (S.candidates || []).length + ' candidate' + ((S.candidates || []).length === 1 ? '' : 's') + '</h2></div><span class="muted small">Sorted by overall score</span></div>' +
           '<div class="cand-list">' + listHtml + '</div></aside>' +
@@ -204,6 +216,13 @@
       const pane = document.getElementById('liveCompare'); if (pane) pane.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }));
     $$('[data-lab-add-manual]').forEach(b => b.addEventListener('click', addManualCandidate));
+
+    const mwSel = $('[data-lab-mw]');
+    if (mwSel) mwSel.addEventListener('change', () => {
+      A.state.model = A.state.model || {};
+      A.state.model.mwBasis = mwSel.value;
+      A.commit('Masterwork comparison: ' + mwSel.options[mwSel.selectedIndex].text + '.');
+    });
 
     $$('[data-cand-card]').forEach(card => {
       const pick = e => {

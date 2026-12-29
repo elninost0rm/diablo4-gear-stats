@@ -142,6 +142,27 @@ test('two-handed weapon blocks Off-Hand, and a two-hander equips by clearing Off
   assert.ok(eq.state.candidates.some(c => c.slot === 'offhand'), 'old off-hand moved to bag');
 });
 
+test('masterwork comparison basis: equal investment vs base vs as entered', () => {
+  const s = D4Demo.makeDemoState();
+  const cand = E.clone(s.candidates.find(c => c.name === 'Signet of the Unbroken'));
+  cand.id = 'cand_mw';
+  cand.compareSlot = 'ring1';
+  cand.masterwork = 0;
+  s.gear.ring1.masterwork = 8;
+  const withBasis = basis => {
+    const st = E.clone(s);
+    st.model = { ...(st.model || {}), mwBasis: basis };
+    return E.compareCandidate(st, cand, 'ring1');
+  };
+  const entered = withBasis('entered');
+  const equal = withBasis('equal');
+  const base = withBasis('base');
+  close(equal.mwFactor, 1.4, 0.001, 'rank 8 = +40%');
+  assert.ok(equal.dpsPct > entered.dpsPct, 'scaling the candidate up must improve its delta');
+  assert.ok(base.current.dps < entered.current.dps, 'base strips masterwork from the equipped item');
+  close(entered.mwFactor, 1, 1e-9);
+});
+
 test('equipping a ring candidate moves the replaced ring into the bag', () => {
   const signet = demo.candidates.find(c => c.name === 'Signet of the Unbroken');
   const oldRing1 = demo.gear.ring1.name;

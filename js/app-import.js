@@ -418,6 +418,7 @@
       const values = {}, enabled = {};
       for (const f of r.found || []) { if (f.key === 'mainStat' || E.SHEET_STATS.includes(f.key)) { values[f.key] = E.num(f.value); enabled[f.key] = true; } }
       for (const [k, v] of Object.entries(r.sheet || {})) { if (values[k] == null) { values[k] = E.num(v); enabled[k] = true; } }
+      I.sheetWeaponDps = values.weaponDps == null ? null : E.num(values.weaponDps);
       // Weapon DPS comes from the equipped weapon tooltip(s), not from the character sheet baseline.
       // Ignore the sheet's Weapon Damage row when a weapon is already entered so future weapon swaps
       // still move the DPS index by the full weapon difference.
@@ -441,7 +442,7 @@
     Object.assign(I, {
       mode: I.mode || 'gear', fileName: name || file.name || 'screenshot.png', crop: { x: 0, y: 0, w: 1, h: 1 },
       rawText: '', result: null, pendingItem: null, gearResult: null, pendingSheet: null, ocrMeta: null,
-      ocrReads: null, readIndex: 0,
+      ocrReads: null, readIndex: 0, sheetWeaponDps: null,
       status: 'idle', progress: 0, statusText: '', error: '', message: null,
     });
     try {
@@ -577,7 +578,7 @@
     }
     if (!keys.length) { A.toast('Check at least one stat to apply.', 'error'); return; }
     let next;
-    try { next = E.applySheetImport(A.state, sheet); } catch (err) { A.toast('Could not apply stats: ' + err.message, 'error'); return; }
+    try { next = E.applySheetImport(A.state, sheet, { sheetWeaponDps: I.sheetWeaponDps }); } catch (err) { A.toast('Could not apply stats: ' + err.message, 'error'); return; }
     next.demo = false;
     I.message = {
       title: 'Applied ' + keys.length + ' stat' + (keys.length === 1 ? '' : 's') + ' to your build.',

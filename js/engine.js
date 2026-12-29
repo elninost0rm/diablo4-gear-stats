@@ -361,7 +361,9 @@
   }
 
   // Apply detected sheet totals. Missing fields are left untouched.
-  function applySheetImport(state, sheet) {
+  // meta.sheetWeaponDps records the sheet's weapon row even when it is ignored because a weapon
+  // is equipped, so the setup checklist can compare it with the entered weapon.
+  function applySheetImport(state, sheet, meta) {
     const next = clone(state);
     const cls = getClass(state.classId);
     next.baseline = { ...(next.baseline || zeroStats()) };
@@ -388,6 +390,18 @@
         next.baseline[k] = val - nb[k];
       }
     }
+    // Remember what the sheet was calibrated against. This is what lets the setup checklist
+    // tell you later whether a newly added piece was already counted inside the sheet.
+    const filled = Object.keys(next.gear || {});
+    const tal = talismanResult(next);
+    next.calibration = {
+      at: Date.now(),
+      gearSlots: filled.length,
+      emptySlots: DATA.slots.filter(s => filled.indexOf(s.id) < 0).map(s => s.id),
+      talismanUsed: num(tal.used),
+      weaponDps: meta && meta.sheetWeaponDps != null ? num(meta.sheetWeaponDps) : (sheet.weaponDps == null ? null : num(sheet.weaponDps)),
+      stats: Object.keys(sheet).filter(k => SHEET_STATS.includes(k)),
+    };
     return next;
   }
 
@@ -467,11 +481,44 @@
     return next;
   }
 
+  // Masterwork is an investment, not a property of the drop. Imported tooltips show the
+  // masterworked values, so comparing a fresh candidate against an upgraded equipped item is
+  // unfair. These helpers let the lab compare at equal investment (default), at base, or as entered.
+  function masterworkFactor(rank) { return 1 + 0.05 * Math.max(0, num(rank)); }
+  function scaleItemStats(item, factor) {
+    const it = normalizeItem(item);
+    if (Math.abs(factor - 1) < 1e-9) return it;
+    const out = { ...it, stats: {} };
+    for (const [k, v] of Object.entries(it.stats || {})) out.stats[k] = round(num(v) * factor, 2);
+    out.armor = round(num(it.armor) * factor, 1);
+    return out;
+  }
+  function stripMasterwork(state) {
+    const next = clone(state);
+    for (const slot of DATA.slots) {
+      const it = next.gear && next.gear[slot.id];
+      if (it && num(it.masterwork) > 0) next.gear[slot.id] = scaleItemStats(it, 1 / masterworkFactor(it.masterwork));
+    }
+    return next;
+  }
+
   function compareCandidate(state, candidate, slotId) {
     const slot = slotId || candidate.compareSlot || candidate.slot || 'mainhand';
     const conflict = equipConflict(state, candidate, slot);
-    const current = computeDerived(state);
-    const nextState = stateWithCandidate(state, candidate, slot);
+    const basis = (state.model && state.model.mwBasis) || 'equal';
+    let currentState = state;
+    let nextState = stateWithCandidate(state, candidate, slot);
+    let mwFactor = 1;
+    if (basis === 'base') {
+      currentState = stripMasterwork(state);
+      nextState = stripMasterwork(nextState);
+    } else if (basis === 'equal') {
+      const eqRank = num((state.gear || {})[slot] && state.gear[slot].masterwork);
+      const cand = nextState.gear[slot];
+      mwFactor = masterworkFactor(eqRank) / masterworkFactor(cand && cand.masterwork);
+      if (Math.abs(mwFactor - 1) > 1e-9) nextState.gear[slot] = scaleItemStats(cand, mwFactor);
+    }
+    const current = computeDerived(currentState);
     const next = computeDerived(nextState);
     const dpsDelta = next.dps - current.dps;
     const dpsPct = current.dps > 0 ? (dpsDelta / current.dps) * 100 : 0;
@@ -493,6 +540,11 @@
       slot, slotName: (getSlot(slot) || { name: slot }).name, equipped: (state.gear || {})[slot] || null,
       candidate: normalizeItem(candidate), conflict, invalid: !!conflict, verdict, tone,
       dps: next.dps, dpsDelta, dpsPct, ehp: next.ehp, ehpDelta, ehpPct, lifePct, armorPct,
+      mwBasis: basis, mwFactor,
+      display: {
+        equipped: (currentState.gear || {})[slot] || null,
+        candidate: (nextState.gear || {})[slot] || null,
+      },
       current: { dps: current.dps, ehp: current.ehp, life: current.defense.life, armor: current.defense.armor },
       next: { dps: next.dps, ehp: next.ehp, life: next.defense.life, armor: next.defense.armor, nextState, derived: next },
       score: dpsPct + ehpPct * 0.25,

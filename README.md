@@ -90,7 +90,29 @@ After calibration you only touch gear. Re-apply the sheet when your **non-gear**
 
 Because the game already did that math for you. The character sheet is Blizzard's own derivation of gear + paragon + skills + buffs, including caps, breakpoints and interactions that would be very hard to reproduce from screenshots. Re-deriving everything from tree/board screenshots would be slower and *less* accurate than reading the total. For upgrade comparisons the baseline cancels out anyway — the dashboard only needs the **gear delta**, which it reads from tooltips.
 
-The trade-off is order: importing a sheet before gear exists stores that gear inside the baseline, and adding the gear later double-counts it. The Import Studio now warns before applying a sheet with no gear (or with missing pieces / no Talisman charms), and Weapon DPS never stacks — if a weapon supplies it, the sheet's weapon row is ignored.
+The trade-off is order: importing a sheet before gear exists stores that gear inside the baseline, and adding the gear later double-counts it. The Import Studio warns before applying a sheet with no gear (or with missing pieces / no Talisman charms), and Weapon DPS never stacks — if a weapon supplies it, the sheet's weapon row is ignored.
+
+### Setup checklist and consistency checks
+
+**Build & Stats → Build checklist** tracks the three setup steps (Talisman, Gear, Stats sheet) and lists real problems it can detect:
+
+- the sheet was applied with no gear entered;
+- gear was added to slots that were empty when the sheet was applied (re-apply if those pieces were already equipped in game);
+- negative baselines (gear + Talisman exceed the sheet totals);
+- a sheet weapon-damage value that disagrees with the equipped weapon;
+- Talisman over its seal cap, or no charms set.
+
+When the list is empty, totals are internally consistent: `sheet = baseline + gear + Talisman`, and every comparison uses the same baseline.
+
+### Fair comparisons: masterwork and tempers
+
+Imported tooltips show **current** values, so an equipped item's affixes include its masterwork. A fresh candidate does not. The Upgrade Lab therefore has a **Masterwork comparison** control:
+
+- **Match the equipped item (default)** — the candidate's stats are scaled to the equipped item's masterwork rank (estimated at +5% per rank), answering "is this an upgrade at equal investment?"
+- **Base items** — masterwork is removed from both sides, answering "which item is better before investment?"
+- **As entered** — raw tooltip values.
+
+**Tempers are always excluded** from parsed items (the 5th affix), on both sides of a comparison, so an untempered candidate is never punished for the equipped item's temper. Both approximations are labeled in the comparison pane.
 
 ## OCR and privacy
 

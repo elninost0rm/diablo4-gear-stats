@@ -44,7 +44,7 @@
     return {
       mode: mode || 'gear', img: null, fileName: '', crop: { x: 0, y: 0, w: 1, h: 1 }, variant: 'soft', psm: '6',
       rawText: '', result: null, pendingItem: null, gearResult: null, pendingSheet: null,
-      ocrMeta: null, ocrReads: null, readIndex: 0, status: 'idle', progress: 0, statusText: '', error: '', message: '',
+      ocrMeta: null, ocrReads: null, readIndex: 0, sheetWeaponDps: null, status: 'idle', progress: 0, statusText: '', error: '', message: '',
     };
   }
 
@@ -198,6 +198,14 @@
     })) : [];
     s.model = Object.assign({ vulnUptime: 100 }, raw.model || {});
     s.model.vulnUptime = E.clamp(E.num(s.model.vulnUptime), 0, 100);
+    s.calibration = raw.calibration && typeof raw.calibration === 'object' ? {
+      at: E.num(raw.calibration.at) || null,
+      gearSlots: E.num(raw.calibration.gearSlots),
+      emptySlots: Array.isArray(raw.calibration.emptySlots) ? raw.calibration.emptySlots.filter(id => E.getSlot(id)) : [],
+      talismanUsed: E.num(raw.calibration.talismanUsed),
+      weaponDps: raw.calibration.weaponDps == null ? null : E.num(raw.calibration.weaponDps),
+      stats: Array.isArray(raw.calibration.stats) ? raw.calibration.stats : [],
+    } : null;
     s.candidates = [];
     if (Array.isArray(raw.candidates)) {
       for (const c of raw.candidates) {
