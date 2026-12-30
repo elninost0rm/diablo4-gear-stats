@@ -443,9 +443,60 @@
     };
   }
 
+  // An item can roll the same stat twice (two Life affixes, an innate roll plus a tempered one).
+  // statRows keeps every affix as its own row; stats is the aggregate used by the model.
+  function normalizeRows(rows) {
+    if (!Array.isArray(rows)) return [];
+    return rows.filter(r => r && r.key).map(r => ({
+      key: r.key, value: num(r.value), tempered: !!r.tempered, orange: !!r.orange,
+    }));
+  }
+  function rowsFromStats(item) {
+    const rows = [];
+    const stats = item.stats || {};
+    const tempered = item.tempered && item.tempered.key ? item.tempered : null;
+    for (const [key, raw] of Object.entries(stats)) {
+      const v = num(raw);
+      if (tempered && tempered.key === key) {
+        const tv = Math.min(v, num(tempered.value));
+        const rest = round(v - tv, 2);
+        if (rest > 0) rows.push({ key, value: rest, tempered: false, orange: false });
+        rows.push({ key, value: round(tv, 2), tempered: true, orange: false });
+      } else {
+        rows.push({ key, value: v, tempered: false, orange: false });
+      }
+    }
+    if (item.orange) {
+      const row = rows.find(r => r.key === item.orange);
+      if (row) row.orange = true;
+    }
+    return rows;
+  }
+  function statsFromRows(rows, fallback) {
+    const out = {};
+    for (const r of normalizeRows(rows)) out[r.key] = round(num(out[r.key]) + num(r.value), 2);
+    // Keep any stat that is not represented by a row (legacy data) rather than dropping it.
+    for (const [k, v] of Object.entries(fallback || {})) {
+      if (out[k] == null) out[k] = round(num(v), 2);
+    }
+    return out;
+  }
+  function statRowsFor(item) {
+    if (item && Array.isArray(item.statRows)) return normalizeRows(item.statRows);
+    return rowsFromStats(item || {});
+  }
+  function recalcItemStats(item) {
+    item.statRows = statRowsFor(item);
+    item.stats = statsFromRows(item.statRows, item.stats);
+    item.tempered = null; // rows are the source of truth now
+    item.orange = null;
+    return item;
+  }
+
   function normalizeItem(item) {
     const it = { ...item };
-    it.stats = { ...(it.stats || {}) };
+    it.statRows = statRowsFor(it);
+    it.stats = statsFromRows(it.statRows, it.stats);
     it.itemPower = num(it.itemPower) || 0;
     it.armor = num(it.armor) || 0;
     it.masterwork = num(it.masterwork) || 0;
@@ -487,9 +538,10 @@
   // masterwork (12/12 = +60%, plus +25% on the marked orange affix).
   const MW_BASE = 0.60;
   const MW_ORANGE = 0.25;
-  function itemMasterworkFactor(item, key) {
+  function itemMasterworkFactor(item, key, row) {
     if (!item) return 1;
-    if (item.masterworked) return 1 + MW_BASE + (item.orange && item.orange === key ? MW_ORANGE : 0);
+    const orange = (row && row.orange) || item.orange === key;
+    if (item.masterworked) return 1 + MW_BASE + (orange ? MW_ORANGE : 0);
     const rank = num(item.masterwork);
     return rank > 0 ? 1 + 0.05 * rank : 1; // legacy rank-only items
   }
@@ -497,12 +549,15 @@
     const it = normalizeItem(item);
     const stripMw = !(opts && opts.keepMasterwork);
     const stats = {};
-    for (const [k, v] of Object.entries(it.stats || {})) {
-      let val = num(v);
-      if (it.tempered && it.tempered.key === k) val = Math.max(0, val - num(it.tempered.value));
-      const f = stripMw ? itemMasterworkFactor(it, k) : 1;
-      stats[k] = f > 1 ? round(val / f, 2) : val;
+    for (const row of it.statRows) {
+      if (row.tempered) continue; // a fresh candidate has no temper
+      const f = stripMw ? itemMasterworkFactor(it, row.key, row) : 1;
+      const v = f > 1 ? num(row.value) / f : num(row.value);
+      stats[row.key] = round(num(stats[row.key]) + v, 2);
     }
+    // Stats that have no affix row (legacy data) are copied as-is.
+    const rowKeys = new Set(it.statRows.map(r => r.key));
+    for (const [k, v] of Object.entries(it.stats || {})) if (!rowKeys.has(k)) stats[k] = num(v);
     return { ...it, stats };
   }
   function comparisonState(state, opts) {
@@ -517,10 +572,14 @@
   function scaleToInvestment(item, target) {
     const out = normalizeItem(item);
     const stats = {};
-    for (const [k, v] of Object.entries(out.stats || {})) {
-      const f = itemMasterworkFactor(target, k);
-      stats[k] = f > 1 ? round(num(v) * f, 2) : num(v);
+    for (const row of out.statRows) {
+      if (row.tempered) continue;
+      const f = itemMasterworkFactor(target, row.key, null);
+      const v = f > 1 ? num(row.value) * f : num(row.value);
+      stats[row.key] = round(num(stats[row.key]) + v, 2);
     }
+    const rowKeys = new Set(out.statRows.map(r => r.key));
+    for (const [k, v] of Object.entries(out.stats || {})) if (!rowKeys.has(k)) stats[k] = num(v);
     return { ...out, stats };
   }
 
@@ -684,5 +743,6 @@
     gearContrib, gearMultipliers, talismanResult, aggregate, computeDerived, offenseFrom, defenseFrom,
     applySheetImport, setCharacterTotal, nonBaseline, equipConflict, compareCandidate,
     equipCandidate, rankCandidates, slotContributions, blankItem, normalizeItem, newId, seedTalisman,
+    statRowsFor, statsFromRows, recalcItemStats,
   };
 });

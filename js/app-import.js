@@ -84,21 +84,18 @@
 
   /* ======================= Gear preview ======================= */
   function gearStatRows(item, cls) {
-    const entries = A.sortedStatEntries(item.stats);
-    if (!entries.length) return '<div class="muted small empty-inline-note">No stats recognized yet. Add them below or fix the raw text and re-parse.</div>';
-    const temperedKey = item.tempered && item.tempered.key;
+    const rows = item.statRows || [];
+    if (!rows.length) return '<div class="muted small empty-inline-note">No stats recognized yet. Add them below or fix the raw text and re-parse.</div>';
     const masterworked = !!item.masterworked;
-    return entries.map(([key, value]) => {
+    return rows.map((row, i) => {
+      const key = row.key;
       const suffix = E.statMeta(key, cls).suffix || 'flat';
-      const isTempered = temperedKey === key;
-      const isOrange = item.orange === key;
       return '<div class="stat-edit-row"><span class="stat-edit-label">' + esc(A.itemStatLabel(key, cls)) + '</span>' +
-        '<div class="stat-edit-input"><input type="number" step="' + A.itemStatStep(key, cls) + '" inputmode="decimal" data-pstat="' + escAttr(key) + '" value="' + escAttr(A.fmtNumInput(value)) + '" aria-label="' + escAttr(A.itemStatLabel(key, cls)) + '"><span class="suffix">' + esc(suffix) + '</span></div>' +
-        '<button class="icon-btn danger" type="button" data-imp="remove-pstat" data-key="' + escAttr(key) + '" title="Remove stat" aria-label="Remove ' + escAttr(A.itemStatLabel(key, cls)) + '">×</button>' +
+        '<div class="stat-edit-input"><input type="number" step="' + A.itemStatStep(key, cls) + '" inputmode="decimal" data-prow-value="' + i + '" value="' + escAttr(A.fmtNumInput(row.value)) + '" aria-label="' + escAttr(A.itemStatLabel(key, cls)) + '"><span class="suffix">' + esc(suffix) + '</span></div>' +
+        '<button class="icon-btn danger" type="button" data-imp="remove-prow" data-index="' + i + '" title="Remove affix" aria-label="Remove ' + escAttr(A.itemStatLabel(key, cls)) + '">×</button>' +
         '<div class="stat-flags">' +
-          '<label class="stat-flag' + (isTempered ? ' on' : '') + '" title="Mark this affix as the tempered bonus. Tempers are left out of upgrade comparisons."><input type="checkbox" data-pstat-tempered="' + escAttr(key) + '"' + (isTempered ? ' checked' : '') + '> Tempered</label>' +
-          (isTempered ? '<span class="stat-flag-value"><input type="number" step="1" inputmode="decimal" data-ptempered-value="' + escAttr(key) + '" value="' + escAttr(A.fmtNumInput(item.tempered.value)) + '" aria-label="Tempered roll value"><span class="suffix">roll</span></span>' : '') +
-          '<label class="stat-flag' + (isOrange ? ' on' : '') + (masterworked ? '' : ' disabled') + '" title="' + (masterworked ? 'Mark this affix as the one that got the orange +25% masterwork bonus.' : 'Enable Masterworked first to mark the orange bonus affix.') + '"><input type="checkbox" data-pstat-orange="' + escAttr(key) + '"' + (isOrange ? ' checked' : '') + (masterworked ? '' : ' disabled') + '> Orange +25%</label>' +
+          '<label class="stat-flag' + (row.tempered ? ' on' : '') + '" title="Mark this affix as the tempered bonus. Tempers are left out of upgrade comparisons."><input type="checkbox" data-prow-tempered="' + i + '"' + (row.tempered ? ' checked' : '') + '> Tempered</label>' +
+          '<label class="stat-flag' + (row.orange ? ' on' : '') + (masterworked ? '' : ' disabled') + '" title="' + (masterworked ? 'Mark this affix as the one that got the orange +25% masterwork bonus.' : 'Enable Masterworked first to mark the orange bonus affix.') + '"><input type="checkbox" data-prow-orange="' + i + '"' + (row.orange ? ' checked' : '') + (masterworked ? '' : ' disabled') + '> Orange +25%</label>' +
         '</div></div>';
     }).join('');
   }
@@ -132,7 +129,7 @@
         '<label class="field"><span>Base item armor</span><input type="number" step="1" data-pfield="armor" value="' + escAttr(A.fmtNumInput(it.armor)) + '"></label>' +
         '<label class="field"><span>Sockets</span><input type="number" step="1" min="0" max="6" data-pfield="sockets" value="' + escAttr(A.fmtNumInput(it.sockets)) + '"></label>' +
         '<label class="field checkbox-field span2"><input type="checkbox" data-pfield="masterworked"' + (it.masterworked ? ' checked' : '') + '><span>Masterworked <em>(values include masterwork; mark the orange +25% affix below)</em></span></label>' +
-        (A.WEAPON_SLOTS.includes(it.naturalSlot) ? '<label class="field"><span>Weapon DPS <em>(weapons)</em></span><input type="number" step="1" data-pstat="weaponDps" value="' + escAttr(A.fmtNumInput(it.stats.weaponDps || 0)) + '"></label>' : '') +
+
         '<label class="field span2"><span>Equip / compare against slot</span><select data-pfield="compareSlot">' + slotOptions + '</select></label>' +
         '<label class="field checkbox-field span2"><input type="checkbox" data-pfield="twoHanded"' + (it.twoHanded ? ' checked' : '') + (it.naturalSlot && it.naturalSlot !== 'mainhand' ? ' disabled' : '') + '><span>Two-handed weapon <em>(Main Hand only; moves any Off-Hand to the bag)</em></span></label>' +
       '</div>' + equipNote +
@@ -393,11 +390,6 @@
 
   function pendingFromParsed(parsed) {
     const it = A.itemBaseMath(parsed.item || parsed);
-    it.stats = { ...(parsed.item ? parsed.item.stats : parsed.stats) || {} };
-    if (it.stats.weaponDps == null) it.stats.weaponDps = E.num(it.stats.weaponDps) || 0;
-    else it.stats.weaponDps = E.num(it.stats.weaponDps);
-    // Remove zero weapon DPS on non-weapons so it doesn't clutter the stat list.
-    if (!it.stats.weaponDps) delete it.stats.weaponDps;
     it.multipliers = E.clone(parsed.item ? parsed.item.multipliers || [] : parsed.multipliers || []);
     it.otherStats = E.clone(parsed.item ? parsed.item.otherStats || [] : []);
     it.rarity = A.RARITIES.includes(it.rarity) ? it.rarity : (it.rarity || 'Legendary');
@@ -560,10 +552,12 @@
     if (act === 'add-pstat') {
       const sel = document.getElementById('pAddStat'); if (!sel) return;
       const key = sel.value;
-      if (it.stats[key] == null) it.stats[key] = key === 'weaponDps' ? 1000 : (key === 'life' || key === 'armor') ? 500 : 5;
+      it.statRows = it.statRows || [];
+      it.statRows.push({ key, value: key === 'weaponDps' ? 1000 : (key === 'life' || key === 'armor') ? 500 : 5, tempered: false, orange: false });
+      E.recalcItemStats(it);
       renderImport(); return;
     }
-    if (act === 'remove-pstat') { delete it.stats[btn.dataset.key]; renderImport(); return; }
+    if (act === 'remove-prow') { it.statRows.splice(Number(btn.dataset.index), 1); E.recalcItemStats(it); renderImport(); return; }
     if (act === 'remove-other') { it.otherStats.splice(Number(btn.dataset.index), 1); renderImport(); return; }
     if (act === 'add-pmult') { it.multipliers.push({ name: 'Critical Strike Damage Multiplier', bucket: 'crit', value: 20 }); renderImport(); return; }
     if (act === 'remove-pmul' || act === 'remove-pmult') { it.multipliers.splice(Number(btn.dataset.index), 1); renderImport(); return; }
@@ -654,33 +648,24 @@
       } else if (f === 'masterworked') {
         it.masterworked = el.checked;
         it.masterwork = el.checked ? 12 : 0;
-        if (!el.checked) it.orange = null;
+        if (!el.checked) { it.orange = null; (it.statRows || []).forEach(r => { r.orange = false; }); }
         renderImport(); return;
       } else if (['itemPower', 'armor', 'sockets'].includes(f)) it[f] = Math.max(0, E.num(el.value));
-    } else if (it && el.matches('[data-pstat-tempered]')) {
-      const key = el.dataset.pstatTempered;
-      if (el.checked) {
-        it.tempered = { key, value: it.tempered && it.tempered.key === key ? it.tempered.value : E.num(it.stats[key]) };
-      } else if (it.tempered && it.tempered.key === key) {
-        it.tempered = null;
-      }
+    } else if (it && el.matches('[data-prow-value]')) {
+      const i = Number(el.dataset.prowValue);
+      if (!it.statRows[i]) return;
+      it.statRows[i].value = Math.max(0, E.num(el.value));
+      E.recalcItemStats(it);
       renderImport(); return;
-    } else if (it && el.matches('[data-ptempered-value]')) {
-      if (!it.tempered || it.tempered.key !== el.dataset.ptemperedValue) return;
-      it.tempered.value = Math.max(0, E.num(el.value));
+    } else if (it && el.matches('[data-prow-tempered]')) {
+      const i = Number(el.dataset.prowTempered);
+      it.statRows.forEach((r, j) => { r.tempered = el.checked && j === i; });
+      E.recalcItemStats(it);
       renderImport(); return;
-    } else if (it && el.matches('[data-pstat-orange]')) {
-      const key = el.dataset.pstatOrange;
-      it.orange = el.checked ? key : (it.orange === key ? null : it.orange);
+    } else if (it && el.matches('[data-prow-orange]')) {
+      const i = Number(el.dataset.prowOrange);
+      it.statRows.forEach((r, j) => { r.orange = el.checked && j === i; });
       renderImport(); return;
-    } else if (it && el.matches('[data-pstat]')) {
-      const key = el.dataset.pstat;
-      const v = parseFloat(el.value);
-      if (key === 'weaponDps') {
-        if (!isFinite(v) || v <= 0) delete it.stats.weaponDps; else it.stats.weaponDps = v;
-      } else {
-        it.stats[key] = isFinite(v) ? v : 0;
-      }
     } else if (it && el.matches('[data-pmult]')) {
       const i = Number(el.dataset.index), f = el.dataset.pmult;
       if (!it.multipliers[i]) return;

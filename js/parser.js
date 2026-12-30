@@ -551,11 +551,12 @@
     item.tempered = null;
     item.masterworked = false;
     item.orange = null;
+    let temperedIndex = -1;
     if (parsed.affixLog.length >= 5) {
       const rec = parsed.affixLog[4];
       const c = rec.c;
       if (c && c.ok && c.type === 'stat') {
-        item.tempered = { key: c.key, value: round(num(c.value), 2) };
+        temperedIndex = 4;
         warnings.push('The 5th affix is marked as the tempered bonus (' + c.label + '). It is excluded from upgrade comparisons; change it in the Gear tab if that is wrong.');
       } else if (rec.unmodeled) {
         rec.unmodeled.tempered = true;
@@ -614,7 +615,19 @@
     // Header-sourced weapon DPS is stored on item.stats during the header pass; carry it into the
     // canonical parsed stats before they replace item.stats below.
     if (item._weaponDpsDetected && item.stats.weaponDps) parsed.stats.weaponDps = item.stats.weaponDps;
-    item.stats = Object.fromEntries(Object.entries(parsed.stats).map(([k, v]) => [k, round(v, 2)]));
+    // Every affix line becomes its own row, so duplicate rolls (two Life affixes, an innate roll
+    // plus a tempered one) stay separate instead of being merged into one number.
+    const statRows = [];
+    for (let i = 0; i < parsed.affixLog.length; i++) {
+      const rec = parsed.affixLog[i], c = rec.c;
+      if (!c || !c.ok || c.type !== 'stat') continue;
+      statRows.push({ key: c.key, value: round(num(c.value), 2), tempered: i === temperedIndex, orange: false });
+    }
+    if (parsed.stats.weaponDps) statRows.unshift({ key: 'weaponDps', value: round(num(parsed.stats.weaponDps), 2), tempered: false, orange: false });
+    item.statRows = statRows;
+    const aggregated = {};
+    for (const r of statRows) aggregated[r.key] = round(num(aggregated[r.key]) + r.value, 2);
+    item.stats = aggregated;
     item.multipliers = parsed.multipliers;
 
     // Unmodeled but recognized-ish affixes (text starts with + or x but did not match a tracked stat).

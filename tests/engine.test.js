@@ -233,9 +233,11 @@ test('gear sample: chest with armor, four stats, tempered affix and aspect', () 
   assert.strictEqual(r.item.compareSlot, 'chest');
   assert.strictEqual(r.item.armor, 1720);
   assert.strictEqual(r.item.itemPower, 900);
-  // The 5th affix is flagged as the temper but still counts in the item's totals.
+  // The 5th affix is its own row, flagged as the temper, and still counts in the item's totals.
   assert.deepStrictEqual(r.item.stats, { str: 195, life: 1750, armor: 380, resAll: 100, dr: 9.5 });
-  assert.deepStrictEqual(r.item.tempered, { key: 'dr', value: 9.5 });
+  const drRow = r.item.statRows.find(x => x.key === 'dr');
+  assert.strictEqual(drRow.tempered, true);
+  assert.strictEqual(r.item.statRows.filter(x => x.tempered).length, 1);
   assert.ok(r.item.aspectName.length > 0);
 });
 
@@ -248,7 +250,7 @@ test('weapon sample: two-hander with DPS, stats and crit multiplier', () => {
   assert.strictEqual(r.item.multipliers.length, 1);
   assert.deepStrictEqual(r.item.multipliers[0], { name: 'Critical Strike Damage Multiplier', bucket: 'crit', value: 28 });
   assert.strictEqual(r.item.stats.allDamage, 30);
-  assert.deepStrictEqual(r.item.tempered, { key: 'allDamage', value: 30 });
+  assert.strictEqual(r.item.statRows.find(x => x.key === 'allDamage').tempered, true);
 });
 
 test('stats-sheet parser detects all 25 sample rows across both columns', () => {
@@ -324,9 +326,12 @@ liberate the labor camp, Joritz claimed this`;
   assert.strictEqual(r.item.itemPower, 900);
   assert.strictEqual(r.item.armor, 2004);
   // Socketed gems at the bottom are reference only: 139 Strength, not 139 + 2x90.
-  // The 5th affix (+1,550 Life) is flagged as the temper, but the item's totals include it.
+  // Two Life affixes stay as two rows; the 5th affix (+1,550) is the tempered one.
   assert.deepStrictEqual(r.item.stats, { str: 139, life: 3230, cdr: 13.1 });
-  assert.deepStrictEqual(r.item.tempered, { key: 'life', value: 1550 });
+  const lifeRows = r.item.statRows.filter(x => x.key === 'life');
+  assert.strictEqual(lifeRows.length, 2);
+  assert.deepStrictEqual(lifeRows.map(x => x.value).sort((a, b) => a - b), [1550, 1680]);
+  assert.deepStrictEqual(lifeRows.filter(x => x.tempered).map(x => x.value), [1550]);
   assert.strictEqual(r.item.sockets, 2, 'two gem lines imply two filled sockets');
   assert.ok(r.item.otherStats.some(o => /Fury Regeneration/i.test(o.text)), 'fury regen kept as tracked-only');
   assert.ok(r.item.otherStats.some(o => /Socketed gem: \+90 Strength ×2/.test(o.text)), 'gems listed but not counted');

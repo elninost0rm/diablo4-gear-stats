@@ -108,7 +108,7 @@ When the list is empty, totals are internally consistent: `sheet = baseline + ge
 
 Imported tooltips show **current** values, so an equipped item's affixes include its masterwork. A fresh candidate does not. Every item now records two things explicitly:
 
-- **Tempered** - a checkbox on each affix row marks which affix is the tempered bonus (one per item). The value still counts in your build totals, but it is **excluded from upgrade comparisons**, because a candidate you are considering has not been tempered yet. A small "roll" field lets you say which part of a merged stat is the temper (for example 1,550 of 3,230 Life).
+- **Tempered** - every affix is its own row, so the same stat can appear twice (an innate Life roll and a tempered Life roll, for example). A checkbox on each row marks which one is the tempered bonus (one per item). The value still counts in your build totals, but it is **excluded from upgrade comparisons**, because a candidate you are considering has not been tempered yet.
 - **Masterworked** - an item-level checkbox says the values already include masterwork (12/12 = +60% to every affix), and each affix row has an **Orange +25%** checkbox for the affix that got the orange masterwork bonus.
 
 The Upgrade Lab's **Masterwork comparison** control uses those flags:
@@ -118,6 +118,8 @@ The Upgrade Lab's **Masterwork comparison** control uses those flags:
 - **As entered** - raw tooltip values.
 
 The parser defaults the 5th affix to "tempered" and leaves masterwork unchecked; correct either with one click in the Gear tab (or in the import preview before equipping). Comparisons are labeled with exactly what was applied.
+
+Duplicate affixes are never merged: adding "Maximum Life" a second time creates a second row, and each row can carry its own value, temper and orange flags. No mental math needed.
 
 ## OCR and privacy
 

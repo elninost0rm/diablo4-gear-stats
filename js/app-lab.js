@@ -63,8 +63,8 @@
   }
 
   function editorHtml(c, cls) {
-    const stats = A.sortedStatEntries(c.stats).filter(([k]) => k !== 'weaponDps');
-    const optionKeys = A.statAddOptions(cls).filter(o => o.v !== 'weaponDps');
+    const rows = c.statRows || [];
+    const optionKeys = A.statAddOptions(cls);
     const slotOptions = DATA.slots.map(s => '<option value="' + s.id + '"' + (s.id === (c.compareSlot || c.slot) ? ' selected' : '') + '>' + s.name + '</option>').join('');
     return '<div class="cand-editor" id="candEditor"><div class="section-head tight"><div><div class="eyebrow">Edit candidate</div><h3>Correct rolls before comparing</h3></div><button class="btn btn-small" type="button" data-lab-editor-toggle>Done editing</button></div>' +
       '<div class="form-grid">' +
@@ -73,19 +73,16 @@
         '<label class="field"><span>Compare slot</span><select data-ce="compareSlot">' + slotOptions + '</select></label>' +
         '<label class="field"><span>Item Power</span><input type="number" step="1" data-ce="itemPower" value="' + escAttr(A.fmtNumInput(c.itemPower)) + '"></label>' +
         '<label class="field"><span>Base item armor</span><input type="number" step="1" data-ce="armor" value="' + escAttr(A.fmtNumInput(c.armor)) + '"></label>' +
-        '<label class="field"><span>Weapon DPS <em>(weapons)</em></span><input type="number" step="1" data-ce-stat="weaponDps" value="' + escAttr(A.fmtNumInput(c.stats.weaponDps || 0)) + '"></label>' +
         '<label class="field"><span>Sockets</span><input type="number" step="1" min="0" max="6" data-ce="sockets" value="' + escAttr(A.fmtNumInput(c.sockets)) + '"></label>' +
         '<label class="field checkbox-field span2"><input type="checkbox" data-ce="twoHanded"' + (c.twoHanded ? ' checked' : '') + '><span>Two-handed weapon <em>(competes for Main Hand)</em></span></label>' +
         '<label class="field checkbox-field span2"><input type="checkbox" data-ce="masterworked"' + (c.masterworked ? ' checked' : '') + '><span>Masterworked <em>(values include masterwork)</em></span></label>' +
       '</div>' +
-      '<div class="editor-section"><div class="eyebrow">Affixes</div><div class="cand-stat-grid">' + (stats.length ? stats.map(([k, v]) => {
-        const isTempered = c.tempered && c.tempered.key === k;
-        const isOrange = c.orange === k;
-        return '<div class="cand-stat-field"><span>' + esc(A.itemStatLabel(k, cls)) + '</span><span class="stat-edit-input"><input type="number" step="' + A.itemStatStep(k, cls) + '" data-ce-stat="' + escAttr(k) + '" value="' + escAttr(A.fmtNumInput(v)) + '"><span class="suffix">' + esc(E.statMeta(k, cls).suffix || 'flat') + '</span></span><button class="icon-btn danger" type="button" data-ce-del-stat="' + escAttr(k) + '" title="Remove stat">×</button>' +
+      '<div class="editor-section"><div class="eyebrow">Affixes</div><div class="cand-stat-grid">' + (rows.length ? rows.map((row, i) => {
+        const k = row.key;
+        return '<div class="cand-stat-field"><span>' + esc(A.itemStatLabel(k, cls)) + '</span><span class="stat-edit-input"><input type="number" step="' + A.itemStatStep(k, cls) + '" data-cerow-value="' + i + '" value="' + escAttr(A.fmtNumInput(row.value)) + '"><span class="suffix">' + esc(E.statMeta(k, cls).suffix || 'flat') + '</span></span><button class="icon-btn danger" type="button" data-ce-del-row="' + i + '" title="Remove affix">×</button>' +
           '<span class="stat-flags">' +
-            '<span class="stat-flag' + (isTempered ? ' on' : '') + '" title="This affix is the tempered bonus; it is excluded from comparisons"><input type="checkbox" data-ce-tempered="' + escAttr(k) + '"' + (isTempered ? ' checked' : '') + '> Tempered</span>' +
-            (isTempered ? '<span class="stat-flag-value"><input type="number" step="1" data-ce-tempered-value="' + escAttr(k) + '" value="' + escAttr(A.fmtNumInput(c.tempered.value)) + '" aria-label="Tempered roll value"><span class="suffix">roll</span></span>' : '') +
-            '<span class="stat-flag' + (isOrange ? ' on' : '') + (c.masterworked ? '' : ' disabled') + '" title="Orange +25% masterwork affix"><input type="checkbox" data-ce-orange="' + escAttr(k) + '"' + (isOrange ? ' checked' : '') + (c.masterworked ? '' : ' disabled') + '> Orange +25%</span>' +
+            '<span class="stat-flag' + (row.tempered ? ' on' : '') + '" title="This affix is the tempered bonus; it is excluded from comparisons"><input type="checkbox" data-cerow-tempered="' + i + '"' + (row.tempered ? ' checked' : '') + '> Tempered</span>' +
+            '<span class="stat-flag' + (row.orange ? ' on' : '') + (c.masterworked ? '' : ' disabled') + '" title="Orange +25% masterwork affix"><input type="checkbox" data-cerow-orange="' + i + '"' + (row.orange ? ' checked' : '') + (c.masterworked ? '' : ' disabled') + '> Orange +25%</span>' +
           '</span></div>';
       }).join('') : '<span class="muted small">No affixes yet — add one on the right.</span>') + '</div>' +
         '<div class="add-row"><select id="ceAddStat" aria-label="Stat to add">' + optionKeys.map(o => '<option value="' + o.v + '">' + esc(o.l) + '</option>').join('') + '</select><button class="btn btn-small" type="button" data-lab-add-stat>Add affix</button></div></div>' +
@@ -305,28 +302,25 @@
           } else if (f === 'masterworked') {
             cand.masterworked = el.checked;
             cand.masterwork = el.checked ? 12 : 0;
-            if (!el.checked) cand.orange = null;
+            if (!el.checked) { cand.orange = null; (cand.statRows || []).forEach(r => { r.orange = false; }); }
             A.renderActive(); return;
           } else if (['itemPower', 'armor', 'sockets'].includes(f)) cand[f] = Math.max(0, E.num(el.value));
           A.commit();
-        } else if (el.matches('[data-ce-tempered]')) {
-          const key = el.dataset.ceTempered;
-          if (el.checked) cand.tempered = { key, value: cand.tempered && cand.tempered.key === key ? cand.tempered.value : E.num(cand.stats[key]) };
-          else if (cand.tempered && cand.tempered.key === key) cand.tempered = null;
-          A.renderActive(); return;
-        } else if (el.matches('[data-ce-tempered-value]')) {
-          if (!cand.tempered || cand.tempered.key !== el.dataset.ceTemperedValue) return;
-          cand.tempered.value = Math.max(0, E.num(el.value));
-          A.commit(); return;
-        } else if (el.matches('[data-ce-orange]')) {
-          const key = el.dataset.ceOrange;
-          cand.orange = el.checked ? key : (cand.orange === key ? null : cand.orange);
-          A.renderActive(); return;
-        } else if (el.matches('[data-ce-stat]')) {
-          const k = el.dataset.ceStat, v = parseFloat(el.value);
-          if (k === 'weaponDps') { if (!isFinite(v) || v <= 0) delete cand.stats.weaponDps; else cand.stats.weaponDps = v; }
-          else cand.stats[k] = isFinite(v) ? v : 0;
+        } else if (el.matches('[data-cerow-value]')) {
+          const i = Number(el.dataset.cerowValue);
+          if (!cand.statRows[i]) return;
+          cand.statRows[i].value = Math.max(0, E.num(el.value));
+          E.recalcItemStats(cand);
           A.commit();
+        } else if (el.matches('[data-cerow-tempered]')) {
+          const i = Number(el.dataset.cerowTempered);
+          cand.statRows.forEach((r, j) => { r.tempered = el.checked && j === i; });
+          E.recalcItemStats(cand);
+          A.renderActive(); return;
+        } else if (el.matches('[data-cerow-orange]')) {
+          const i = Number(el.dataset.cerowOrange);
+          cand.statRows.forEach((r, j) => { r.orange = el.checked && j === i; });
+          A.renderActive(); return;
         } else if (el.matches('[data-ce-mult]')) {
           const i = Number(el.dataset.index), f = el.dataset.ceMult;
           if (!cand.multipliers[i]) return;
@@ -340,10 +334,12 @@
         if (btn.hasAttribute('data-lab-add-stat')) {
           const sel = document.getElementById('ceAddStat'); if (!sel) return;
           const k = sel.value;
-          if (cand.stats[k] == null) cand.stats[k] = k === 'life' || k === 'armor' ? 500 : ['str', 'dex', 'int', 'will'].includes(k) ? 120 : 5;
+          cand.statRows = cand.statRows || [];
+          cand.statRows.push({ key: k, value: k === 'weaponDps' ? 1000 : (k === 'life' || k === 'armor' ? 500 : ['str', 'dex', 'int', 'will'].includes(k) ? 120 : 5), tempered: false, orange: false });
+          E.recalcItemStats(cand);
           A.commit();
-        } else if (btn.dataset.ceDelStat) {
-          delete cand.stats[btn.dataset.ceDelStat]; A.commit();
+        } else if (btn.dataset.ceDelRow != null) {
+          cand.statRows.splice(Number(btn.dataset.ceDelRow), 1); E.recalcItemStats(cand); A.commit();
         } else if (btn.hasAttribute('data-lab-add-mult')) {
           cand.multipliers = cand.multipliers || [];
           cand.multipliers.push({ name: 'Critical Strike Damage Multiplier', bucket: 'crit', value: 20 });

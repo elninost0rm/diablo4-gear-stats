@@ -16,21 +16,18 @@
   }
 
   function statRowsHtml(item, cls) {
-    const entries = A.sortedStatEntries(item.stats);
-    if (!entries.length) return '<div class="muted small empty-inline-note">No stats yet. Add affixes below or import a tooltip.</div>';
-    const temperedKey = item.tempered && item.tempered.key;
+    const rows = item.statRows || [];
+    if (!rows.length) return '<div class="muted small empty-inline-note">No stats yet. Add affixes below or import a tooltip.</div>';
     const masterworked = !!item.masterworked;
-    return entries.map(([key, value]) => {
+    return rows.map((row, i) => {
+      const key = row.key;
       const suffix = E.statMeta(key, cls).suffix;
-      const isTempered = temperedKey === key;
-      const isOrange = item.orange === key;
       return '<div class="stat-edit-row"><span class="stat-edit-label">' + esc(A.itemStatLabel(key, cls)) + '</span>' +
-        '<div class="stat-edit-input"><input type="number" step="' + A.itemStatStep(key, cls) + '" inputmode="decimal" data-stat="' + escAttr(key) + '" value="' + escAttr(A.fmtNumInput(value)) + '" aria-label="' + escAttr(A.itemStatLabel(key, cls)) + '"><span class="suffix">' + esc(suffix || 'flat') + '</span></div>' +
-        '<button class="icon-btn danger" type="button" data-remove-stat="' + escAttr(key) + '" title="Remove stat" aria-label="Remove ' + escAttr(A.itemStatLabel(key, cls)) + '">×</button>' +
+        '<div class="stat-edit-input"><input type="number" step="' + A.itemStatStep(key, cls) + '" inputmode="decimal" data-row-value="' + i + '" value="' + escAttr(A.fmtNumInput(row.value)) + '" aria-label="' + escAttr(A.itemStatLabel(key, cls)) + '"><span class="suffix">' + esc(suffix || 'flat') + '</span></div>' +
+        '<button class="icon-btn danger" type="button" data-remove-row="' + i + '" title="Remove affix" aria-label="Remove ' + escAttr(A.itemStatLabel(key, cls)) + '">×</button>' +
         '<div class="stat-flags">' +
-          '<label class="stat-flag' + (isTempered ? ' on' : '') + '" title="Mark this affix as the tempered bonus. Tempers are left out of upgrade comparisons because a fresh candidate has not been tempered yet."><input type="checkbox" data-stat-tempered="' + escAttr(key) + '"' + (isTempered ? ' checked' : '') + '> Tempered</label>' +
-          (isTempered ? '<span class="stat-flag-value"><input type="number" step="1" inputmode="decimal" data-tempered-value="' + escAttr(key) + '" value="' + escAttr(A.fmtNumInput(item.tempered.value)) + '" aria-label="Tempered roll value"><span class="suffix">roll</span></span>' : '') +
-          '<label class="stat-flag' + (isOrange ? ' on' : '') + (masterworked ? '' : ' disabled') + '" title="' + (masterworked ? 'Mark this affix as the one that got the orange +25% masterwork bonus.' : 'Enable Masterworked first to mark the orange bonus affix.') + '"><input type="checkbox" data-stat-orange="' + escAttr(key) + '"' + (isOrange ? ' checked' : '') + (masterworked ? '' : ' disabled') + '> Orange +25%</label>' +
+          '<label class="stat-flag' + (row.tempered ? ' on' : '') + '" title="Mark this affix as the tempered bonus. Tempers are left out of upgrade comparisons because a fresh candidate has not been tempered yet."><input type="checkbox" data-row-tempered="' + i + '"' + (row.tempered ? ' checked' : '') + '> Tempered</label>' +
+          '<label class="stat-flag' + (row.orange ? ' on' : '') + (masterworked ? '' : ' disabled') + '" title="' + (masterworked ? 'Mark this affix as the one that got the orange +25% masterwork bonus.' : 'Enable Masterworked first to mark the orange bonus affix.') + '"><input type="checkbox" data-row-orange="' + i + '"' + (row.orange ? ' checked' : '') + (masterworked ? '' : ' disabled') + '> Orange +25%</label>' +
         '</div></div>';
     }).join('');
   }
@@ -134,6 +131,7 @@
     const createBtn = $('[data-action="create-item"]', card);
     if (createBtn) createBtn.addEventListener('click', () => {
       const it = E.blankItem(slotId, 'Legendary');
+      E.recalcItemStats(it);
       if (A.WEAPON_SLOTS.includes(slotId)) it.stats.weaponDps = 0;
       if (slotId === 'offhand' && S.gear.mainhand && S.gear.mainhand.twoHanded) { A.addToBag(S.gear.mainhand, 'mainhand', 'replaced'); delete S.gear.mainhand; }
       S.gear[slotId] = it;
@@ -161,39 +159,29 @@
         } else if (f === 'masterworked') {
           item.masterworked = el.checked;
           item.masterwork = el.checked ? 12 : 0;
-          if (!el.checked) item.orange = null;
+          if (!el.checked) { item.orange = null; (item.statRows || []).forEach(r => { r.orange = false; }); }
         } else if (['itemPower', 'armor', 'masterwork', 'sockets'].includes(f)) item[f] = Math.max(0, E.num(el.value));
         A.commit();
         return;
       }
-      if (el.matches('[data-stat]')) {
-        const key = el.dataset.stat;
-        let v = parseFloat(el.value);
-        if (!isFinite(v)) v = 0;
-        item.stats[key] = v;
+      if (el.matches('[data-row-value]')) {
+        const i = Number(el.dataset.rowValue);
+        if (!item.statRows[i]) return;
+        item.statRows[i].value = Math.max(0, E.num(el.value));
+        E.recalcItemStats(item);
         A.commit();
         return;
       }
-      if (el.matches('[data-stat-tempered]')) {
-        const key = el.dataset.statTempered;
-        if (el.checked) {
-          const value = item.tempered && item.tempered.key === key ? item.tempered.value : E.num(item.stats[key]);
-          item.tempered = { key, value };
-        } else if (item.tempered && item.tempered.key === key) {
-          item.tempered = null;
-        }
+      if (el.matches('[data-row-tempered]')) {
+        const i = Number(el.dataset.rowTempered);
+        item.statRows.forEach((r, j) => { r.tempered = el.checked && j === i; });
+        E.recalcItemStats(item);
         A.commit();
         return;
       }
-      if (el.matches('[data-tempered-value]')) {
-        if (!item.tempered || item.tempered.key !== el.dataset.temperedValue) return;
-        item.tempered.value = Math.max(0, E.num(el.value));
-        A.commit();
-        return;
-      }
-      if (el.matches('[data-stat-orange]')) {
-        const key = el.dataset.statOrange;
-        item.orange = el.checked ? key : (item.orange === key ? null : item.orange);
+      if (el.matches('[data-row-orange]')) {
+        const i = Number(el.dataset.rowOrange);
+        item.statRows.forEach((r, j) => { r.orange = el.checked && j === i; });
         A.commit();
         return;
       }
@@ -212,14 +200,17 @@
       if (!btn) return;
       const item = getItem();
       if (!item) return;
-      if (btn.dataset.removeStat) {
-        delete item.stats[btn.dataset.removeStat];
+      if (btn.dataset.removeRow != null) {
+        item.statRows.splice(Number(btn.dataset.removeRow), 1);
+        E.recalcItemStats(item);
         A.commit();
       } else if (btn.dataset.action === 'add-stat') {
         const sel = $('#addStatSelect', editor);
         if (!sel) return;
         const key = sel.value;
-        if (item.stats[key] == null) item.stats[key] = defaultStatValue(key, cls);
+        item.statRows = item.statRows || [];
+        item.statRows.push({ key, value: defaultStatValue(key, cls), tempered: false, orange: false });
+        E.recalcItemStats(item);
         A.commit();
       } else if (btn.dataset.action === 'add-mult') {
         item.multipliers = item.multipliers || [];
